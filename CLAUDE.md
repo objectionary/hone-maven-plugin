@@ -147,10 +147,14 @@ you add to the grammar, keep the printed lines a function of the seed alone —
 floating-point reduction closes the pipeline, because a class that prints
 differently on two sequential runs is not an oracle, it is a flake.
 
+The walk steps around none of the shapes the rewrite is known to break: a
+shape it reaches that breaks one earns its own fixture under `optimize/streams/`
+once the defect is understood, instead of being skipped.
+
 `RandomPipelineOptimizationTest#reachesEveryProductionOfTheGrammar` samples
 2000 deterministic seeds and fails when a production in `Grammar` never
 appears. This catches guards or filters in `RandomPipeline` that make a
-production unreachable.
+production unreachable, so the walk may stay that wide.
 
 ## Tools to keep on hand
 

@@ -698,7 +698,9 @@ It promises not to add work:
   for a `map` whose argument is an object,
   which has no lambda for `142-` to stamp (#635),
   as does `143-count-keeps-elidable-ref-map-native`
-  for one whose operator arrives in a register (#1014).
+  for one whose operator arrives in a register (#1014),
+  and `110-count-keeps-elidable-capturing-map-native`
+  for a capturing `map` before `112-` lifts it (#1216).
 Nothing is forfeited by doing so —
   in exactly that case the fused `mapMulti`
   would have optimised a pipeline that was never going to run.

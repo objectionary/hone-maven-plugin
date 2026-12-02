@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The capturing-map fourth of the `count()` guard (#973, #1216). `142` keeps a
+# non-capturing stage native by stamping the Φ.hone.lambda `111` lifted out of
+# it, and the two `143` rules guard object and loaded mappers before `215` lifts
+# them. A capturing `.map(x -> x + k)` is lifted earlier by `112` into a
+# Φ.hone.c-map (and its captures are peeled out of the method body by `114`), so
+# `142` walks right past it and the chain is lowered to a `mapMulti` that clears
+# SIZED and runs lambdas the JVM was going to elide.
+#
+# There is no `7xx` lowering rule for a reverted Φ.hone.c-map, so this rule runs
+# at `110`, right before `111`/`112` — after `101-mark-traversing-count` has
+# already stamped every non-elidable `count()` with `traverses ↦ Φ.true` and
+# `101`/`102` have stripped own-line labels between `invokedynamic` and
+# `invokeinterface`. It stamps the `invokeinterface Stream.map` itself with
+# `reverted ↦ Φ.true`, the same way both `143` rules do: `112` is closed on the
+# four-binding opcode jeo emits, so a stamped one stops matching it, never
+# becomes a Φ.hone.c-map, leaves the `invokedynamic`, the capture loads and the
+# method's `maxs` untouched, and jeo ignores the extra binding when assembling.
+#
+# The `when` guard requires at least one captured argument in the factory
+# descriptor (`^\([^)]+\)Ljava/util/function/Function;$`), leaving zero-capture
+# lambdas to `111`/`142` untouched. Only `Stream.map` needs this guard: a
+# capturing `filter` or `dropWhile` (`113`) clears SIZED, so `101` stamps the
+# terminal and this rule stands down, letting the chain fuse as usual.
+#
+# Closed on both the unstamped `Stream.map` and the unstamped `count()`, so it
+# cannot re-fire on its own output and leaves `count()` unstamped for `142` and
+# `143` to protect any remaining stages in the same pipeline.
+name: count-keeps-elidable-capturing-map-native
+pattern: |
+  ⟦
+    𝐵-before,
+    𝜏-invokedynamic ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokedynamic,
+      𝜏1 ↦ 𝑒-method,
+      𝜏2 ↦ 𝑒-interface,
+      𝐵-indy-rest
+    ⟧,
+    𝜏-map ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokeinterface,
+      𝜏6 ↦ "java/util/stream/Stream",
+      𝜏7 ↦ "map",
+      𝜏8 ↦ "(Ljava/util/function/Function;)Ljava/util/stream/Stream;",
+      𝜏9 ↦ Φ.true
+    ⟧,
+    𝐵-between,
+    𝜏-count ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokeinterface,
+      𝜏-cclass ↦ 𝑒-cclass,
+      𝜏-cmethod ↦ "count",
+      𝜏-csignature ↦ "()J",
+      𝜏-ciface ↦ 𝑒-ciface
+    ⟧,
+    𝐵-after
+  ⟧
+result: |
+  ⟦
+    𝐵-before,
+    𝜏-invokedynamic ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokedynamic,
+      𝜏1 ↦ 𝑒-method,
+      𝜏2 ↦ 𝑒-interface,
+      𝐵-indy-rest
+    ⟧,
+    𝜏-map ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokeinterface,
+      𝜏6 ↦ "java/util/stream/Stream",
+      𝜏7 ↦ "map",
+      𝜏8 ↦ "(Ljava/util/function/Function;)Ljava/util/stream/Stream;",
+      𝜏9 ↦ Φ.true,
+      reverted ↦ Φ.true
+    ⟧,
+    𝐵-between,
+    𝜏-count ↦ ⟦
+      φ ↦ Φ.jeo.opcode.invokeinterface,
+      𝜏-cclass ↦ 𝑒-cclass,
+      𝜏-cmethod ↦ "count",
+      𝜏-csignature ↦ "()J",
+      𝜏-ciface ↦ 𝑒-ciface
+    ⟧,
+    𝐵-after
+  ⟧
+when:
+  matches:
+    - '^\([^)]+\)Ljava/util/function/Function;$'
+    - 𝑒-interface

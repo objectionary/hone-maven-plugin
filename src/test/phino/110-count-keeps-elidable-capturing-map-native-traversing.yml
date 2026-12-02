@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The stand-down half of 110 (#1216), the twin of 142's and 143's. When 101 has
+# stamped the terminal — something ahead of it clears SIZED, so the JDK walks
+# the pipeline whatever happens — elision was never on offer and fusing the
+# capturing map costs nothing, so the guard must not fire.
+#
+# The input is the pack next door with `traverses ↦ Φ.true` added to `count()`.
+# The expectation is closed on the UNMARKED map opcode, so it passes only while
+# 110 leaves it completely alone and 112 is still free to lift it.
+rules:
+  - src/main/resources/org/eolang/hone/rules/streams/1xx/110-count-keeps-elidable-capturing-map-native.phr
+input: |
+  ⟦
+    body ↦ ⟦
+      op1 ↦ ⟦ φ ↦ Φ.jeo.opcode.iload, v0 ↦ 0 ⟧,
+      op2 ↦ ⟦
+        φ ↦ Φ.jeo.opcode.invokedynamic,
+        v0 ↦ "apply",
+        v1 ↦ "(I)Ljava/util/function/Function;",
+        h2 ↦ ⟦ φ ↦ Φ.jeo.handle, v0 ↦ 6, v1 ↦ "java/lang/invoke/LambdaMetafactory", v2 ↦ "metafactory", v3 ↦ "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", v4 ↦ Φ.false ⟧,
+        t3 ↦ ⟦ φ ↦ Φ.jeo.type, v0 ↦ "(Ljava/lang/Object;)Ljava/lang/Object;" ⟧,
+        h4 ↦ ⟦ φ ↦ Φ.jeo.handle, v0 ↦ 6, v1 ↦ "Foo", v2 ↦ "lambda$run$0", v3 ↦ "(ILjava/lang/Integer;)Ljava/lang/Integer;", v4 ↦ Φ.false ⟧,
+        t5 ↦ ⟦ φ ↦ Φ.jeo.type, v0 ↦ "(Ljava/lang/Integer;)Ljava/lang/Integer;" ⟧
+      ⟧,
+      op3 ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v6 ↦ "java/util/stream/Stream", v7 ↦ "map", v8 ↦ "(Ljava/util/function/Function;)Ljava/util/stream/Stream;", v9 ↦ Φ.true ⟧,
+      op4 ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v10 ↦ "java/util/stream/Stream", v11 ↦ "count", v12 ↦ "()J", v13 ↦ Φ.true, traverses ↦ Φ.true ⟧
+    ⟧
+  ⟧
+expected:
+  - ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v6 ↦ "java/util/stream/Stream", v7 ↦ "map", v8 ↦ "(Ljava/util/function/Function;)Ljava/util/stream/Stream;", v9 ↦ Φ.true ⟧

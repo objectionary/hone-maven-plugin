@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# Capturing `map` ahead of an elidable `count()` (#1216).
+#
+# `142-count-keeps-elidable-stage-native` stamps only Φ.hone.lambda, while 112
+# lifts a capturing `map` into Φ.hone.c-map. Without `110-count-keeps-elidable-
+# capturing-map-native`, any capturing `map` ahead of an elidable `count()` was
+# lowered to a `mapMulti`, which clears SIZED and runs every lambda in the
+# pipeline where the JVM ran none.
+#
+# Eight pipelines, split by what the JDK does with them:
+#
+# ELIDED, so 110 (and 142 on any companion stage) keeps the chain native (runs 0):
+#   * capTwoMaps   — int capture followed by a non-capturing map (issue #1216).
+#   * capMapPeek   — int capture followed by peek (issue #1216).
+#   * loneInt      — lone int-capturing map ahead of count().
+#   * loneLong     — lone long-capturing map ahead of count().
+#   * loneString   — lone String-capturing map ahead of count().
+#   * capPair      — two capturing maps in the same pipeline ahead of count().
+#   * capLimited   — capturing map behind limit(2), which preserves SIZED.
+#
+# TRAVERSED anyway, so 101 stamps count(), 110 stands down, and fusion is KEPT:
+#   * filteredCap  — filter clears SIZED, so 101 stamps count(), 110 stands
+#     down, and filter + capturing map fuse into one mapMulti (invokedynamic
+#     drops by 1; the map runs twice for the two surviving elements).
+java: |
+  package countelisioncap;
+  import java.util.Arrays;
+  import java.util.stream.Stream;
+  public class X {
+    private static final int[] R = new int[11];
+    private static long capTwoMaps(final int k) {
+      return Stream.of(1, 2, 3)
+        .map(x -> { R[0]++; return x + k; })
+        .map(x -> { R[1]++; return x + 1; })
+        .count();
+    }
+    private static long capMapPeek(final int k) {
+      return Stream.of(1, 2, 3)
+        .map(x -> { R[2]++; return x + k; })
+        .peek(x -> R[3]++)
+        .count();
+    }
+    private static long loneInt(final int k) {
+      return Stream.of(1, 2, 3)
+        .map(x -> { R[4]++; return x + k; })
+        .count();
+    }
+    private static long loneLong(final long k) {
+      return Stream.of(1L, 2L, 3L)
+        .map(x -> { R[5]++; return x + k; })
+        .count();
+    }
+    private static long loneString(final String p) {
+      return Stream.of("a", "b", "c")
+        .map(x -> { R[6]++; return p + x; })
+        .count();
+    }
+    private static long capPair(final int a, final int b) {
+      return Stream.of(1, 2, 3)
+        .map(x -> { R[7]++; return x + a; })
+        .map(x -> { R[8]++; return x + b; })
+        .count();
+    }
+    private static long capLimited(final int k) {
+      return Stream.of(1, 2, 3)
+        .limit(2)
+        .map(x -> { R[9]++; return x + k; })
+        .count();
+    }
+    private static long filteredCap(final int k) {
+      return Stream.of(1, 2, 3)
+        .filter(x -> x > 1)
+        .map(x -> { R[10]++; return x + k; })
+        .count();
+    }
+    public static void main(final String[] a) {
+      System.out.printf(
+        "R %d %d %d %d %d %d %d %d runs %s%n",
+        capTwoMaps(1), capMapPeek(1), loneInt(1), loneLong(1L),
+        loneString("!"), capPair(1, 2), capLimited(1), filteredCap(1),
+        Arrays.toString(R)
+      );
+    }
+  }
+grep-in: ".*"
+log:
+  - "Modified 1/1 X.phi"
+  - "Finished rewriting 1 file"
+  - "BUILD SUCCESS"
+  - "R 3 3 3 3 3 3 2 2 runs [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]"
+before:
+  invokedynamic: 13
+  invokeinterface: 21
+after:
+  invokedynamic: 12
+  invokeinterface: 23

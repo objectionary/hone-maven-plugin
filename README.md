@@ -844,19 +844,19 @@ so `0/27` means "no stream call disappeared", not "nothing was touched".
 <!-- coverage_begin -->
 | Repository | Forks | LoC | Classes | Before | Edits | Hone | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [commons-io](https://github.com/apache/commons-io/commit/cf5f9a20c3dd83251d930386fed226368e61c0e7) | 781 | 64255 | 429 | 309s | skipped | skipped | 308s |
-| [commons-configuration](https://github.com/apache/commons-configuration/commit/6ef60965b273110bd83068312420c32421fef11d) | 162 | 52534 | 400 | 32s | skipped | skipped | 33s |
-| [vavr](https://github.com/vavr-io/vavr/commit/3af14df99c6a99ecd984e516d5f5294335cfbe84) | 686 | 68282 | 388 | 78s | skipped | skipped | 78s |
-| [commons-compress](https://github.com/apache/commons-compress/commit/493575e0dd82ccb8f55cbba2da12fb0df1a7e191) | 339 | 79083 | 619 | 107s | skipped | skipped | 95s |
-| [mybatis-3](https://github.com/mybatis/mybatis-3/commit/d3802feff2bef6122bd65c07782b00e4ceb6c99b) | 12823 | 71445 | 486 | 49s | 0/14 | 69s | 0s ⚠️ |
-| [json-schema-validator](https://github.com/networknt/json-schema-validator/commit/2276a17e117c8977eacac2dcef04908939463bed) | 362 | 31282 | 312 | 15s | 0/12 | 46s | 0s ⚠️ |
-| [commons-collections](https://github.com/apache/commons-collections/commit/b533ad6c0527027ba08d9a9891b09d7eaf1af98e) | 540 | 73500 | 614 | 27s | skipped | skipped | 27s |
-| [mybatis-dynamic-sql](https://github.com/mybatis/mybatis-dynamic-sql/commit/7de4d498aef25e95025cda0f98d472a59d32a398) | 220 | 39496 | 541 | 39s | 0/48 | 87s | 0s ⚠️ |
-| [commons-csv](https://github.com/apache/commons-csv/commit/292d0b99f6ebd443fabd8f692b0b9e5a92dc2274) | 315 | 11110 | 20 | 11s | skipped | skipped | 11s |
-| [commons-lang](https://github.com/apache/commons-lang/commit/f51d0615d034ae997611ac01fd4c79823122372b) | 2064 | 104400 | 433 | 533s | skipped | skipped | 565s |
+| [commons-io](https://github.com/apache/commons-io/commit/cf5f9a20c3dd83251d930386fed226368e61c0e7) | 803 | 64255 | 429 | 219s | skipped | skipped | 219s |
+| [commons-configuration](https://github.com/apache/commons-configuration/commit/6ef60965b273110bd83068312420c32421fef11d) | 165 | 52534 | 400 | 27s | skipped | skipped | 27s |
+| [vavr](https://github.com/vavr-io/vavr/commit/3af14df99c6a99ecd984e516d5f5294335cfbe84) | 686 | 68282 | 388 | 60s | skipped | skipped | 58s |
+| [commons-compress](https://github.com/apache/commons-compress/commit/493575e0dd82ccb8f55cbba2da12fb0df1a7e191) | 343 | 79083 | 619 | 98s | skipped | skipped | 67s |
+| [mybatis-3](https://github.com/mybatis/mybatis-3/commit/d3802feff2bef6122bd65c07782b00e4ceb6c99b) | 12816 | 71445 | 486 | 37s | 1/14 | 43s | 36s |
+| [json-schema-validator](https://github.com/networknt/json-schema-validator/commit/2276a17e117c8977eacac2dcef04908939463bed) | 362 | 31282 | 312 | 11s | 2/12 | 28s | 10s |
+| [commons-collections](https://github.com/apache/commons-collections/commit/b533ad6c0527027ba08d9a9891b09d7eaf1af98e) | 545 | 73500 | 614 | 22s | skipped | skipped | 21s |
+| [mybatis-dynamic-sql](https://github.com/mybatis/mybatis-dynamic-sql/commit/7de4d498aef25e95025cda0f98d472a59d32a398) | 220 | 39496 | 541 | 29s | 1/48 | 52s | 28s |
+| [commons-csv](https://github.com/apache/commons-csv/commit/292d0b99f6ebd443fabd8f692b0b9e5a92dc2274) | 318 | 11110 | 20 | 7s | skipped | skipped | 7s |
+| [commons-lang](https://github.com/apache/commons-lang/commit/f51d0615d034ae997611ac01fd4c79823122372b) | 2077 | 104400 | 0 | 0s ⚠️ | 0/34 | 0s | 0s ⚠️ |
 
 The results were calculated in [this GHA job][coverage-gha]
-on 2026-11-18 at 15:55,
+on 2026-12-03 at 17:54,
 on Linux with 4 CPUs.
 <!-- coverage_end -->
 
@@ -883,7 +883,7 @@ that we use, are defined in the `pom.xml` file.
 
 [EO]: https://github.com/objectionary/eo
 [benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/44705708834
-[coverage-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/44324851701
+[coverage-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/47156627459
 [bytecode]: https://en.wikipedia.org/wiki/Java_bytecode
 [guidelines]: https://www.yegor256.com/2014/04/15/github-guidelines.html
 [Maven]: https://maven.apache.org/

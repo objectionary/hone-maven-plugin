@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 ---
 # yamllint disable rule:line-length
-# Folds Φ.hone.dropWhile (produced by 208) into a Φ.hone.distill — dropWhile is
+# Folds Φ.hone.local-dropWhile (208's pragma, carrying the `local-` prefix the
+# locality twins `248`/`249` stamp, #971) into a Φ.hone.distill — dropWhile is
 # "a filter that owns a one-shot sticky latch" (#718). The body is 304's filter
 # guard wrapped in that latch: while the latch is unset, evaluate the predicate
 # and drop on true; on the first false, set the latch; afterwards pass every item
@@ -62,7 +63,7 @@
 name: dropwhile-to-distill
 pattern: |
   ⟦
-    φ ↦ Φ.hone.dropWhile,
+    φ ↦ Φ.hone.local-dropWhile,
     opcode ↦ 𝑒-opcode,
     class ↦ 𝑒-class,
     bridge-input ↦ 𝑒-bridge-input,

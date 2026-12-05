@@ -2,8 +2,12 @@
 # SPDX-License-Identifier: MIT
 ---
 # yamllint disable rule:line-length
-# Folds Φ.hone.distinct (produced by 216) into a Φ.hone.distill, exactly
-# like 305 folds a filter — distinct is "a filter that owns a seen-set".
+# Folds Φ.hone.local-distinct into a Φ.hone.distill, exactly
+# like 305 folds a filter — distinct is "a filter that owns a seen-set". The
+# pragma is 216's, carrying the `local-` prefix the locality twins
+# (`248`/`249`) stamp on chains whose source and terminal are both in the
+# fusing method (#971); `250-unlocal-reverts-distinct` has already reverted
+# every unmarked one, which is what this rule is closed on.
 #
 # This rule takes the pragma in the form `216` emits it, with no marks on it,
 # which is the pipeline that `224`/`225` have already proven SEQUENTIAL: they
@@ -51,7 +55,7 @@
 name: distinct-to-distill
 pattern: |
   ⟦
-    φ ↦ Φ.hone.distinct,
+    φ ↦ Φ.hone.local-distinct,
     class ↦ 𝑒-class,
     stream-class ↦ 𝑒-stream-class
   ⟧

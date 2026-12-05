@@ -38,7 +38,7 @@
 #
 # The mark is a RENAME — Φ.hone.distinct becomes Φ.hone.local-distinct — rather
 # than an extra binding, and that is deliberate. A pragma carries a different
-# binding set per operator, so a rule generic over all four has to end in a
+# binding set per operator, so a rule generic over all three has to end in a
 # trailing wildcard; a wildcard swallows an added binding and the rule then
 # matches its own output and appends the mark again, which phino rejects with
 # "Duplicated attribute". Renaming the φ closes the pattern by construction:
@@ -48,7 +48,7 @@
 # test a binding group for an ABSENCE, and nothing ever removes it.
 #
 # Both lists err the same way, and it is the safe way. A source or terminal
-# MISSING from them leaves a chain unstamped, so `292` reverts it and a fusion
+# MISSING from them leaves a chain unstamped, so `250` reverts it and a fusion
 # that would have been sound is forfeited — the cost the issue names. A source
 # wrongly ADDED that can yield a parallel stream would keep the fusion and the
 # race with it, so the source arms are written tightly:

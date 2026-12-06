@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# A lambda filter IN FRONT of an object mapper, and an object filter behind
+# it (#1222). The lambda stage is the only operator that writes the mapper's
+# output type down — its `lambda$` signature fixes the element type for the
+# whole chain behind it — and the distill the 502 family builds already
+# claims that type in its state parameter and in every frame it stamps. The
+# mapper's own `returned` stayed `Ljava/lang/Object;`: the sibling
+# `247-narrow-named-map-output` reads the type off the pragma that CONSUMES
+# the mapper, and the consumer here is `filter(new Q())`, whose argument
+# type javac never writes into the call site, so 215 pins its `accepted` to
+# Object. The cast 317 put behind `Function.apply` was therefore a cast to
+# Object, the frame at the filter's branch target said `Integer`, and the
+# class died at load with "Inconsistent stackmap frames at branch target 59
+# ... 'java/lang/Object' is not assignable to 'java/lang/Integer'" — the
+# twin without the leading lambda stage (named-objects.yml's `guarded`)
+# loads fine, because with no typed head every frame stays Object.
+#
+# `247-narrow-named-map-after-lambda` reads the element type off the pragma
+# that PRECEDES the mapper instead, and only when the consumer's `accepted`
+# is Object. The printed line is the real test: on master this main never
+# prints, because the class does not load.
+#
+# Two `invokedynamic` survive on purpose: the lambda filter's own dispatch
+# is folded into the distill guard, but `reduce`'s `Integer::sum` is a
+# terminal outside the fused run. The opcode counts are deliberately the
+# same as master's broken output produced — four `checkcast`, two
+# `invokedynamic`, two `iinc` — because the fix does not add or remove an
+# instruction: it changes ONE cast, the one 317 puts behind `Function.apply`,
+# from `checkcast java/lang/Object` to `checkcast java/lang/Integer`. That
+# is exactly why the counts cannot tell the two apart and the printed line
+# is the real test: master's class never loads, so the main never prints.
+java: |
+  package named;
+  import java.util.function.Function;
+  import java.util.function.Predicate;
+  import java.util.stream.Stream;
+  public class LambdaMapFilter {
+    static int kept() {
+      return Stream.of(1, 2, 3, 4, 5, 6)
+        .filter(x -> x > 1)
+        .map(new W())
+        .filter(new Q())
+        .reduce(0, Integer::sum);
+    }
+    public static void main(final String... args) {
+      System.out.printf("The result is %d%n", kept());
+    }
+    static final class W implements Function<Integer, Integer> {
+      @Override
+      public Integer apply(final Integer x) {
+        return x * 2;
+      }
+    }
+    static final class Q implements Predicate<Integer> {
+      @Override
+      public boolean test(final Integer x) {
+        return x < 9;
+      }
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "The result is 18"
+before:
+  invokedynamic: 2
+  checkcast: 1
+  iinc: 0
+after:
+  invokedynamic: 2
+  checkcast: 4
+  iinc: 2

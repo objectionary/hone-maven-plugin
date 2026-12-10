@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The lambda-stage shape of #1222, verbatim from the class that failed to
+# load: `Stream.of(1, 2, 3, 4, 5, 6).filter(x -> x > 1).map(new W())
+# .filter(new Q()).reduce(0, Integer::sum)` after 201 lifted the lambda
+# filter and 215 lifted both object operations. The p-filter in front
+# declares `Ljava/lang/Integer;` in `returned`, the named-map is all-Object,
+# and the named-filter behind it says Object too — its own argument type is
+# invisible at the call site. The sibling 247-narrow-named-map-output reads
+# only the successor's `accepted`, so it steps aside, `returned` of the
+# mapper stays Object, 317 emits a `checkcast java/lang/Object`, and the
+# frames the fused distill writes (typed `Integer` by the head) disagree
+# with the code at the filter's branch target.
+#
+# This pack runs the third sibling alone and expects the mapper's two OUTPUT
+# fields to take the head's `Ljava/lang/Integer;`. The input pragma carries
+# the closed binding list 215 mints — see the sibling pack for what happens
+# when a binding is added there and not here.
+rules:
+  - src/main/resources/org/eolang/hone/rules/streams/2xx/247-narrow-named-map-after-lambda.phr
+input: |
+  ⟦
+    j$body ↦ ⟦
+      op1 ↦ ⟦
+        φ ↦ Φ.hone.p-filter,
+        opcode ↦ "invokestatic",
+        class ↦ "Foo",
+        bridge-input ↦ "Ljava/lang/Integer;",
+        bridge-output ↦ "Ljava/lang/Integer;",
+        accepted ↦ "Ljava/lang/Integer;",
+        returned ↦ "Ljava/lang/Integer;",
+        static ↦ "true",
+        target ↦ ⟦ handle ↦ 6, class ↦ "Foo", method ↦ "lambda$main$0", signature ↦ "(Ljava/lang/Integer;)Z", is-interface ↦ Φ.false ⟧
+      ⟧,
+      op2 ↦ ⟦
+        φ ↦ Φ.hone.named-map,
+        class ↦ "Foo",
+        make ↦ ⟦ op0 ↦ ⟦ φ ↦ Φ.jeo.opcode.new, i1 ↦ "Tagger" ⟧ ⟧,
+        bridge-input ↦ "Ljava/lang/Integer;",
+        bridge-output ↦ "Ljava/lang/Object;",
+        accepted ↦ "Ljava/lang/Object;",
+        returned ↦ "Ljava/lang/Object;",
+        static ↦ "true"
+      ⟧,
+      op3 ↦ ⟦
+        φ ↦ Φ.hone.named-filter,
+        class ↦ "Foo",
+        make ↦ ⟦ op0 ↦ ⟦ φ ↦ Φ.jeo.opcode.new, i1 ↦ "Odd" ⟧ ⟧,
+        bridge-input ↦ "Ljava/lang/Object;",
+        bridge-output ↦ "Ljava/lang/Object;",
+        accepted ↦ "Ljava/lang/Object;",
+        returned ↦ "Ljava/lang/Object;",
+        static ↦ "true"
+      ⟧
+    ⟧
+  ⟧
+expected:
+  - ⟦ φ ↦ Φ.hone.named-map, class ↦ "Foo", make ↦ ⟦ op0 ↦ ⟦ φ ↦ Φ.jeo.opcode.new, i1 ↦ "Tagger" ⟧ ⟧, bridge-input ↦ "Ljava/lang/Integer;", bridge-output ↦ "Ljava/lang/Integer;", accepted ↦ "Ljava/lang/Object;", returned ↦ "Ljava/lang/Integer;", static ↦ "true" ⟧

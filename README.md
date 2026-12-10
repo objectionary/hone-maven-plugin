@@ -262,6 +262,16 @@ Both shapes mint the same pragma,
   the call site javac emits says only `java.lang.Object` —
   `247-` reads the element type off the pragma that consumes it
   and `317-` narrows the item there with a single `CHECKCAST`.
+When the consumer is itself an object operation
+  (a `filter(new Q())` whose argument type
+  javac never writes into the call site),
+  that pragma says Object too and the sibling rule cannot narrow —
+  but a LAMBDA stage in front of the mapper can (#1222):
+  its `lambda$` signature fixes the element type of everything behind it,
+  the fused distill's frames already claim that type,
+  and `247-narrow-named-map-after-lambda`
+  copies it into the mapper's output fields
+  so the cast names the type the frames promise.
 
 One operation gets no pragma of its own:
   `IntStream.mapToObj(...)` crosses from a primitive stream

@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The third `247` shape (#1222). A LAMBDA stage in front of an object mapper
+# is the one predecessor that writes the mapper's output type down: its
+# `lambda$` signature fixes the element type of the whole chain behind it,
+# and the distill the 502 family builds for such a chain already claims that
+# type — the state parameter it declares and every frame it stamps say
+# `Integer` for `filter(x -> x > 1).map(new W()).filter(new Q())`, whatever
+# `Function.apply` actually leaves on the stack. When the mapper's output
+# stays `Ljava/lang/Object;`, the frame says one thing and the code hands
+# over the other, and the class dies at load with "Inconsistent stackmap
+# frames at branch target".
+#
+# `247-narrow-named-map-output` cannot fix this shape: it reads the type off
+# the pragma that CONSUMES the mapper, and here the consumer is an object
+# filter whose own argument type javac never wrote into the call site, so
+# 215 pins its `accepted` to Object and the guard steps aside. This rule
+# reads the same field off the pragma that PRECEDES the mapper instead, and
+# only when the consumer says Object — the one case the sibling cannot
+# narrow — so the two never disagree about one pragma.
+#
+# The head is matched generically: any Φ.hone.* operator that declares a
+# `returned` type names the element type at that point of the chain, which
+# is exactly the claim the fused distill's frames repeat. A reference that
+# is not Object is required, as in the sibling: an Object head leaves the
+# chain all-Object and consistent (the mapper alone between unnamed
+# operators needs no narrowing), and a primitive one is unreachable, since
+# a Stream.map cannot feed a primitive-stage element type.
+
+# The pragma pattern is CLOSED, so it must list every binding 215 mints —
+# the `init` descriptor and the `args` block #1008 added included. It did
+# not, and between #1011 and #1022 the sibling therefore matched nothing at
+# all. Add a binding to what 215 emits and it has to be added here too.
+name: narrow-named-map-after-lambda
+pattern: |
+  ⟦
+    𝐵-before,
+    𝜏-head ↦ ⟦
+      φ ↦ Φ.hone.𝜏-zero,
+      𝐵-head-before,
+      returned ↦ 𝑒-typed,
+      𝐵-head-after
+    ⟧,
+    𝜏-first ↦ ⟦
+      φ ↦ Φ.hone.named-map,
+      class ↦ 𝑒-class,
+      make ↦ 𝑒-make,
+      bridge-input ↦ 𝑒-bridge-input,
+      bridge-output ↦ "Ljava/lang/Object;",
+      accepted ↦ 𝑒-accepted,
+      returned ↦ "Ljava/lang/Object;",
+      static ↦ 𝑒-static
+    ⟧,
+    𝜏-second ↦ ⟦
+      φ ↦ Φ.hone.named-filter,
+      𝐵-second-head,
+      accepted ↦ 𝑒-wanted,
+      𝐵-second-rest
+    ⟧,
+    𝐵-after
+  ⟧
+result: |
+  ⟦
+    𝐵-before,
+    𝜏-head ↦ ⟦
+      φ ↦ Φ.hone.𝜏-zero,
+      𝐵-head-before,
+      returned ↦ 𝑒-typed,
+      𝐵-head-after
+    ⟧,
+    𝜏-first ↦ ⟦
+      φ ↦ Φ.hone.named-map,
+      class ↦ 𝑒-class,
+      make ↦ 𝑒-make,
+      bridge-input ↦ 𝑒-bridge-input,
+      bridge-output ↦ 𝑒-typed,
+      accepted ↦ 𝑒-accepted,
+      returned ↦ 𝑒-typed,
+      static ↦ 𝑒-static
+    ⟧,
+    𝜏-second ↦ ⟦
+      φ ↦ Φ.hone.named-filter,
+      𝐵-second-head,
+      accepted ↦ 𝑒-wanted,
+      𝐵-second-rest
+    ⟧,
+    𝐵-after
+  ⟧
+when:
+  and:
+    - matches: ['^L[^;]+;$', 𝑒-typed]
+    - not:
+        eq: [𝑒-typed, '"Ljava/lang/Object;"']
+    - eq: [𝑒-wanted, '"Ljava/lang/Object;"']

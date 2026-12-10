@@ -515,6 +515,37 @@ The same revert-on-parallel guard applies to `dropWhile`, which is
   revert the recognised `dropWhile` (rebuilding its predicate lambda) back to
   the native call before `310` can fold it (#862).
 
+A parallel call is not the only way a method's `skip()` can end up on a
+  parallel pipeline, though: the stream may simply arrive from somewhere the
+  guard cannot see.
+A stream passed in as a parameter carries its parallelism with it, and the
+  method fusing the `skip()` never mentions `parallel()` at all — handing
+  `IntStream.range(0, 10_000).boxed().parallel()` to
+  `static List<Integer> tail(Stream<Integer> in) { return in.skip(2)...` is
+  the shape (#1438, which is #971 again: its first fix rode in on #993 and was
+  reverted by #994).
+So the guards' silent precondition is that the stream is created in the same
+  method that fuses it, and the `117`, `248`/`249` and `250` rules now
+  check it: `248-local-chain-permits-stateful` and its lambda-terminal twin
+  `249` rename a stateful pragma to `local-*` only when a recognised
+  sequential source sits ahead of it and a terminal behind it, in one body —
+  and `250-unlocal-reverts-skip`, `-distinct` and `-dropwhile` revert
+  everything that did not earn the rename, exactly like `222` reverts a
+  visibly parallel chain.
+A `skip()`, `distinct()` or `dropWhile()` on a stream the method did
+  not create stays native, because its parallelism is decided elsewhere.
+The capturing dropWhile gets the same treatment at `117`, before `118`
+  peels its captured pushes away.
+Terminals that carry a lambda (`forEach`, `anyMatch`, `collect`,
+  `reduce`) are matched in their `Φ.hone.lambda` form, since `111` lifts
+  them out of the opcode stream — missing them is what made #994 revert the
+  first attempt — and the pair runs before `281`-`283` insert the `dup` a
+  follower filter needs, so a revert can no longer strand one.
+The cost is deliberate over-reverting: a chain whose source is not on the
+  recognised list (`StreamSupport.stream(spliterator, false)` included) or
+  whose terminal nobody recognises keeps its stateful operator native, which
+  only forfeits the fusion and never admits a race.
+
 ## Why `distinct` Is Only Fused on Sequential or Unordered Pipelines
 
 `distinct()` is fused (it lowers to a seen-set check inside the `mapMulti`

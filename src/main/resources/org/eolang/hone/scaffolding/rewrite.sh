@@ -309,6 +309,22 @@ function kill_tree {
   kill "-${sig}" "${root}" 2>/dev/null || true
 }
 
+# Stop the worker that "rewrite_with_timeout" launched in its own session,
+# together with its watchdog, when this script itself is signalled. It lives at
+# the top level, since shellcheck cannot see a trap reaching a nested function.
+function stop_worker {
+  kill_tree TERM "${sid}"
+  kill -TERM "-${sid}" 2>/dev/null || true
+  if [ -n "${watchdog:-}" ]; then
+    kill_tree TERM "${watchdog}"
+  fi
+  sleep "${HONE_KILL_GRACE:-10}"
+  kill_tree KILL "${sid}"
+  kill -KILL "-${sid}" 2>/dev/null || true
+  rm -f "${flag}"
+  exit 143
+}
+
 function rewrite_with_timeout {
   idx=${1}
   phi=${2}
@@ -329,19 +345,6 @@ function rewrite_with_timeout {
   "${SETSID}" --wait bash "${0}" rewrite "$@" &
   sid=$!
   group=""
-  # shellcheck disable=SC2329
-  function stop_worker {
-    kill_tree TERM "${sid}"
-    kill -TERM "-${sid}" 2>/dev/null || true
-    if [ -n "${watchdog:-}" ]; then
-      kill_tree TERM "${watchdog}"
-    fi
-    sleep "${HONE_KILL_GRACE:-10}"
-    kill_tree KILL "${sid}"
-    kill -KILL "-${sid}" 2>/dev/null || true
-    rm -f "${flag}"
-    exit 143
-  }
   trap stop_worker TERM INT HUP
   for _ in $(seq 1 100); do
     group=$(ps -o pgid= -p "${sid}" 2>/dev/null | tr -d ' ') || true

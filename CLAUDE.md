@@ -147,12 +147,9 @@ you add to the grammar, keep the printed lines a function of the seed alone —
 floating-point reduction closes the pipeline, because a class that prints
 differently on two sequential runs is not an oracle, it is a flake.
 
-A handful of shapes are quarantined in `RandomPipeline.quarantined()`, each
-named by the issue that owns it: a walk that reaches one is re-rolled from a
-derived seed, so the suite stays a net for regressions instead of a standing
-failure. Delete a clause the day its issue closes and the walk widens again —
-`reachesEveryProductionOfTheGrammar` proves no clause has narrowed the grammar
-to the point where a production has become unreachable.
+`RandomPipelineOptimizationTest#reachesEveryProductionOfTheGrammar` walks 2000
+seeds and fails if any production in `Grammar` never appears, ensuring no
+guard or filter in `RandomPipeline` silently makes a production unreachable.
 
 ## Tools to keep on hand
 

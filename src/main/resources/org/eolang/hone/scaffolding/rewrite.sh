@@ -245,7 +245,7 @@ function rewrite {
       m="${m%.*}"
       pos=$(( pos + 1 ))
       t="${pho}.$(printf "%0${width}d" "${pos}")"
-      atomic_write "${t}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --sweet --rule "${rule}" "${pho}"
+      atomic_write "${t}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --preserve-order --sweet --rule "${rule}" "${pho}"
       if verbosely; then
         if cmp -s "${pho}" "${t}"; then
           echo "  No changes made by '${m}' to $(basename "${t}")"
@@ -260,7 +260,7 @@ function rewrite {
     for rule in "${rules[@]}"; do
       opts+=("--rule=${rule}")
     done
-    atomic_write "${pho}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --sweet "${opts[@]}" "${phi}"
+    atomic_write "${pho}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --preserve-order --sweet "${opts[@]}" "${phi}"
   fi
   s_size=$(du -sh "${xi}" | cut -f1)
   s_lines=$(wc -l < "${pho}" | xargs)

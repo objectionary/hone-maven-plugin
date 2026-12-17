@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# Both calls start a new source line. Before 151 drops line-numbers, 102
+# can remove both anchors, even across the change of stream owner (#1220).
+rules:
+  - src/main/resources/org/eolang/hone/rules/streams/1xx/102-remove-pipeline-labels.phr
+input: |
+  ⟦
+    body ↦ ⟦
+      l1 ↦ ⟦ φ ↦ Φ.jeo.label, v0 ↦ "L1" ⟧,
+      n1 ↦ ⟦ φ ↦ Φ.jeo.line-number, number ↦ 7, l0 ↦ ⟦ φ ↦ Φ.jeo.label, v0 ↦ "L1" ⟧ ⟧,
+      box ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v0 ↦ "java/util/stream/LongStream", v1 ↦ "boxed", v2 ↦ "()Ljava/util/stream/Stream;", v3 ↦ Φ.true ⟧,
+      push ↦ ⟦ φ ↦ Φ.jeo.opcode.lconst_1 ⟧,
+      l2 ↦ ⟦ φ ↦ Φ.jeo.label, v0 ↦ "L2" ⟧,
+      n2 ↦ ⟦ φ ↦ Φ.jeo.line-number, number ↦ 8, l0 ↦ ⟦ φ ↦ Φ.jeo.label, v0 ↦ "L2" ⟧ ⟧,
+      skip ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v0 ↦ "java/util/stream/Stream", v1 ↦ "skip", v2 ↦ "(J)Ljava/util/stream/Stream;", v3 ↦ Φ.true ⟧
+    ⟧
+  ⟧
+expected:
+  - ⟦ body ↦ ⟦ 𝜏-box ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v0 ↦ "java/util/stream/LongStream", v1 ↦ "boxed", 𝐵-b ⟧, 𝜏-push ↦ ⟦ φ ↦ Φ.jeo.opcode.lconst_1 ⟧, 𝜏-skip ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v0 ↦ "java/util/stream/Stream", v1 ↦ "skip", 𝐵-s ⟧ ⟧ ⟧

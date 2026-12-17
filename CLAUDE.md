@@ -147,9 +147,10 @@ you add to the grammar, keep the printed lines a function of the seed alone —
 floating-point reduction closes the pipeline, because a class that prints
 differently on two sequential runs is not an oracle, it is a flake.
 
-`RandomPipelineOptimizationTest#reachesEveryProductionOfTheGrammar` walks 2000
-seeds and fails if any production in `Grammar` never appears, ensuring no
-guard or filter in `RandomPipeline` silently makes a production unreachable.
+`RandomPipelineOptimizationTest#reachesEveryProductionOfTheGrammar` samples
+2000 deterministic seeds and fails when a production in `Grammar` never
+appears. This catches guards or filters in `RandomPipeline` that make a
+production unreachable.
 
 ## Tools to keep on hand
 

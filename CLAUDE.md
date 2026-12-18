@@ -76,7 +76,7 @@ rule, how to test, and what to avoid*.
 Run a single rule by hand without Maven:
 
 ```bash
-phino rewrite --max-cycles 1 --max-depth 500 --sweet \
+phino rewrite --max-cycles 1 --max-depth 500 --preserve-order --sweet \
   --rule src/main/resources/org/eolang/hone/rules/streams/4xx/401-fuse.phr \
   /tmp/Foo.phi
 ```

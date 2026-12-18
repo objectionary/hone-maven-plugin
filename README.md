@@ -10,7 +10,8 @@
 
 This [Maven] plugin _may_ optimize your [Bytecode][bytecode] after compilation,
   to make it work faster.
-Just add this to your `pom.xml` file (you must have [Docker] installed too):
+Just add this to your `pom.xml` file
+(you must have Java 21+ and [Docker] installed too):
 
 ```xml
 <project>
@@ -876,7 +877,7 @@ before sending us your pull request please run full Maven build:
 mvn clean install -Pqulice
 ```
 
-You will need [Maven 3.3+](https://maven.apache.org), Java 11+,
+You will need [Maven 3.3+](https://maven.apache.org), Java 21+,
 and [Docker](https://docs.docker.com/engine/install/) installed.
 
 The versions of [EO] and

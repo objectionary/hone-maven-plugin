@@ -44,7 +44,7 @@ FROM eclipse-temurin:25.0.5.1_2-jre-jammy
 
 LABEL "repository"="https://github.com/objectionary/hone-maven-plugin"
 LABEL "maintainer"="Yegor Bugayenko"
-LABEL "version"="0.0.0"
+LABEL "version"="0.33.0"
 
 ENV HOME=/root
 

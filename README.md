@@ -813,17 +813,17 @@ from [JNA](https://github.com/java-native-access/jna):
 ```text
 Input: com/sun/jna/Pointer.class
 Size of .class: 22Kb (22Kb bytes)
-Size of .xmir after disassemble: 2Mb (2Mb bytes, 52996 lines)
-Size of .phi: 584Kb (584Kb bytes, 15058 lines)
-Size of .xmir after unphi: 2Mb (2Mb bytes, 52996 lines)
-Optimization time: 6s (6414 ms)
+Size of .xmir after disassemble: 2Mb (2Mb bytes, 53089 lines)
+Size of .phi: 572Kb (572Kb bytes, 15045 lines)
+Size of .xmir after unphi: 2Mb (2Mb bytes, 53089 lines)
+Optimization time: 7s (7103 ms)
 
-jeo-maven-plugin:disassemble  3.631  64.23%
-phino:rewrite                 2.022  35.77%
+jeo-maven-plugin:disassemble  4.286  68.79%
+phino:rewrite                 1.945  31.21%
 ```
 
 The results were calculated in [this GHA job][benchmark-gha]
-on 2026-12-03 at 17:23,
+on 2026-12-18 at 15:32,
 on Linux with 4 CPUs.
 <!-- benchmark_end -->
 
@@ -885,7 +885,7 @@ The versions of [EO] and
 that we use, are defined in the `pom.xml` file.
 
 [EO]: https://github.com/objectionary/eo
-[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/47156627325
+[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/50320732629
 [coverage-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/44324851701
 [bytecode]: https://en.wikipedia.org/wiki/Java_bytecode
 [guidelines]: https://www.yegor256.com/2014/04/15/github-guidelines.html

@@ -5,7 +5,7 @@
 set -e -o pipefail
 
 RP=""
-if command -v realpath >/dev/null 2>&1 && realpath --version >/dev/null 2>&1 && realpath --version 2>&1 | head -1 | grep -q 'GNU coreutils'; then
+if command -v realpath >/dev/null 2>&1 && realpath --version >/dev/null 2>&1 && grep -q 'GNU coreutils' <<< "$(realpath --version 2>&1 | head -1)"; then
   RP="realpath"
 elif command -v grealpath >/dev/null 2>&1 && grealpath --version >/dev/null 2>&1; then
   RP="grealpath"
@@ -121,8 +121,8 @@ fi
 
 wanted=''
 for candidate in en_US.UTF-8 C.UTF-8; do
-  if locale -a 2>/dev/null | tr -d '-' | tr '[:upper:]' '[:lower:]' \
-    | grep -qx "$(echo "${candidate}" | tr -d '-' | tr '[:upper:]' '[:lower:]')"; then
+  if grep -qx "$(echo "${candidate}" | tr -d '-' | tr '[:upper:]' '[:lower:]')" \
+    < <(locale -a 2>/dev/null | tr -d '-' | tr '[:upper:]' '[:lower:]'); then
     wanted=${candidate}
     break
   fi

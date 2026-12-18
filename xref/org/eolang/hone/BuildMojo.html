@@ -130,7 +130,7 @@
 <a class="jxr_linenumber" name="L122" href="#L122">122</a> 
 <a class="jxr_linenumber" name="L123" href="#L123">123</a>     <strong class="jxr_keyword">private</strong> String jeo() <strong class="jxr_keyword">throws</strong> IOException {
 <a class="jxr_linenumber" name="L124" href="#L124">124</a>         String ver = <strong class="jxr_keyword">this</strong>.jeoVersion;
-<a class="jxr_linenumber" name="L125" href="#L125">125</a>         <strong class="jxr_keyword">if</strong> (ver == <strong class="jxr_keyword">null</strong>) {
+<a class="jxr_linenumber" name="L125" href="#L125">125</a>         <strong class="jxr_keyword">if</strong> (ver == <strong class="jxr_keyword">null</strong> || ver.isEmpty()) {
 <a class="jxr_linenumber" name="L126" href="#L126">126</a>             ver = <strong class="jxr_keyword">new</strong> IoCheckedText(
 <a class="jxr_linenumber" name="L127" href="#L127">127</a>                 <strong class="jxr_keyword">new</strong> TextOf(
 <a class="jxr_linenumber" name="L128" href="#L128">128</a>                     <strong class="jxr_keyword">new</strong> ResourceOf(

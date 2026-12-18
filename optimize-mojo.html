@@ -49,7 +49,7 @@
                 <div class="signature">
                     Made by
                     <a href="https://github.com/jcabi/jcabi-maven-skin">jcabi-maven-skin</a>
-                    2.0.1.
+                    2.0.2.
                 </div>
             </nav>
             <div class="right-side">
@@ -68,11 +68,11 @@
                             </div>
                             <ul class="badges">
                                 <li>
-                                    <strong itemprop="version">0.32.0</strong>
+                                    <strong itemprop="version">0.33.0</strong>
                                 </li>
                                 <li>
-                                    <time itemprop="datePublished" datetime="2026-09-25">
-                                        25-Sep-2026
+                                    <time itemprop="datePublished" datetime="2026-12-18">
+                                        18-Dec-2026
                                     </time>
                                 </li>
                                 <li class="menu-button">menu</li>
@@ -86,9 +86,9 @@
                             <section><a id="hone.3Aoptimize"></a>
 <h1>hone:optimize</h1>
 <p><strong>Full name</strong>:</p>
-<p>org.eolang:hone-maven-plugin:0.32.0:optimize</p>
+<p>org.eolang:hone-maven-plugin:0.33.0:optimize</p>
 <p><strong>Description</strong>:</p>
-<p>Converts Bytecode to Bytecode in order to make it faster. 
+<p>Converts Bytecode to Bytecode in order to make it faster.
 <p>This goal takes every <code>.class</code> file from the <code>target/classes/</code> directory, converts it to <code>.xmir</code> format (which is XML representation of <a href="https://www.eolang.org">EO</a>), then converts <code>.xmir</code> to <code>.phi</code> (which is <a href="https://arxiv.org/abs/2111.13384">𝜑-calculus</a>), then optimizes it via <a href="https://github.com/objectionary/phino">phino</a>, and then back to <code>.xmir</code> and to <code>.class</code>. As a result, you obtain optimized Bytecode in the <code>target/classes/</code> directory, which supposedly works faster than before.</p>
 <p>The entire optimization pipeline happens inside Docker container, which is run from the image specified in the <code>image</code> parameter. The image may either be pulled or built locally. We recommend pulling it from the Docker Hub with the help of the <code>pull</code> goal. Also, we recommend deleting the image after optimization is done, with the help of the <code>rmi</code> goal.</p></p>
 <p><strong>Attributes</strong>:</p>
@@ -107,7 +107,7 @@
 <td><a href="#alwaysWithDocker"><code>&lt;alwaysWithDocker&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.17.0</code></td>
-<td>Run without Docker even if phino is available. 
+<td>Run without Docker even if phino is available.
 <p>If this is set to <code>true</code>, Docker is used even if phino is available. It is recommended to keep this parameter to <code>false</code>, thus making the build faster if it's possible.</p><br /><strong>Default</strong>: <code>false</code><br /><strong>User Property</strong>: <code>hone.always-with-docker</code></td></tr>
 <tr class="a">
 <td><a href="#cache"><code>&lt;cache&gt;</code></a></td>
@@ -123,49 +123,53 @@
 <td><a href="#debug"><code>&lt;debug&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.11.0</code></td>
-<td>Print all commands of all Bash scripts. 
+<td>Print all commands of all Bash scripts.
 <p>If this is set to <code>true</code>, all our internal bash scripts will start with <code>set -x</code>. This will lead to very verbose output but may help debug internal issues.</p><br /><strong>Default</strong>: <code>false</code><br /><strong>User Property</strong>: <code>hone.debug</code></td></tr>
 <tr class="b">
-<td><a href="#eoVersion"><code>&lt;eoVersion&gt;</code></a></td>
-<td><code>String</code></td>
-<td><code>0.1.0</code></td>
-<td>EO version to use.<br /><strong>User Property</strong>: <code>hone.eo-version</code></td></tr>
-<tr class="a">
 <td><a href="#excludes"><code>&lt;excludes&gt;</code></a></td>
 <td><code>String[]</code></td>
 <td><code>0.1.0</code></td>
-<td>Exclude patterns for .class files. 
+<td>Exclude patterns for .class files.
 <p>An array of patterns to exclude specific <code>.class</code> files from optimization. If not specified, no <code>.class</code> files will be excluded.</p>
 <p>Start them with <code>"/target/classes"</code>.</p><br /><strong>User Property</strong>: <code>hone.excludes</code></td></tr>
-<tr class="b">
+<tr class="a">
 <td><a href="#extra"><code>&lt;extra&gt;</code></a></td>
 <td><code>List&lt;String&gt;</code></td>
 <td><code>0.1.0</code></td>
-<td>List of extra rules to use for optimization, provided as YAML files.<br /><strong>User Property</strong>: <code>hone.extra</code></td></tr>
-<tr class="a">
+<td>List of extra rules to use for optimization, provided as YAML files.
+<p>An entry may be a file or a directory. A directory is walked recursively, so rules may be nested the way the built-in set is.</p><br /><strong>User Property</strong>: <code>hone.extra</code></td></tr>
+<tr class="b">
 <td><a href="#extraExtensions"><code>&lt;extraExtensions&gt;</code></a></td>
 <td><code>String</code></td>
 <td><code>0.5.0</code></td>
 <td>The list of all file extensions for the extra rules.<br /><strong>Default</strong>: <code>yml,yaml,phr</code><br /><strong>User Property</strong>: <code>hone.extra-extensions</code></td></tr>
-<tr class="b">
+<tr class="a">
 <td><a href="#grepIn"><code>&lt;grepIn&gt;</code></a></td>
 <td><code>String</code></td>
 <td><code>0.10.0</code></td>
-<td>Grep XMIR files to rewrite. 
+<td>Grep XMIR files to rewrite.
 <p>Using this regular expression, you can filter in (include) XMIR files that need to be rewritten. It's advised to use this regex to save time. This is a good example to filter in only the files that contain <code>filter()</code> and <code>map()</code> methods:</p>
 <pre>&gt;(66-69-6C-74-65-72|6D-61-70)&lt;</pre>
 <p>Here, <code>66-69-6C-74-65-72</code> stands for the <code>"filter"</code> and <code>6D-61-70</code> for the <code>"map"</code>, in hexadecimal format.</p>
 <p>To rewrite all files, use the <code>.*</code> pattern</p><br /><strong>User Property</strong>: <code>hone.grep-in</code></td></tr>
+<tr class="b">
+<td><a href="#grepMethods"><code>&lt;grepMethods&gt;</code></a></td>
+<td><code>List&lt;String&gt;</code></td>
+<td><code>0.33.0</code></td>
+<td>Names of the methods to grep XMIR files for.
+<p>A readable alternative to <code>grepIn</code><!-- no javadoc sites associated -->: instead of writing the hex-byte regular expression by hand, list the names of the methods and the plugin builds the pattern from them, the same way it builds the default one. This is the same filter as the example above:</p>
+<pre>-Dhone.grep-methods=filter,map</pre>
+<p>It can't be used together with a custom <code>grep-in</code>.</p><br /><strong>User Property</strong>: <code>hone.grep-methods</code></td></tr>
 <tr class="a">
 <td><a href="#image"><code>&lt;image&gt;</code></a></td>
 <td><code>String</code></td>
 <td><code>0.1.0</code></td>
-<td>Docker image to use.<br /><strong>Default</strong>: <code>yegor256/hone:0.32.0</code><br /><strong>User Property</strong>: <code>hone.image</code></td></tr>
+<td>Docker image to use.<br /><strong>Default</strong>: <code>yegor256/hone:0.33.0</code><br /><strong>User Property</strong>: <code>hone.image</code></td></tr>
 <tr class="b">
 <td><a href="#includes"><code>&lt;includes&gt;</code></a></td>
 <td><code>String[]</code></td>
 <td><code>0.1.0</code></td>
-<td>Include patterns for .class files. 
+<td>Include patterns for .class files.
 <p>An array of patterns to include specific <code>.class</code> files for optimization. If not specified, all <code>.class</code> files will be included.</p>
 <p>Start them with <code>"/target/classes"</code>.</p><br /><strong>User Property</strong>: <code>hone.includes</code></td></tr>
 <tr class="a">
@@ -177,19 +181,20 @@
 <td><a href="#killgrace"><code>&lt;killgrace&gt;</code></a></td>
 <td><code>int</code></td>
 <td><code>0.38.0</code></td>
-<td>How many seconds to wait after the TERM signal before force-killing a timed-out phino process tree. 
+<td>How many seconds to wait after the TERM signal before force-killing a timed-out phino process tree.
 <p>The watchdog of <code>rewrite.sh</code> sends TERM to the whole process group once the <code>hone.timeout</code> deadline passes, then gives the tree this grace window to clean up, and finally force-kills whatever survived, so no orphan phino is left burning CPU (see #863).</p><br /><strong>Default</strong>: <code>10</code><br /><strong>User Property</strong>: <code>hone.kill-grace</code></td></tr>
 <tr class="a">
 <td><a href="#maxCycles"><code>&lt;maxCycles&gt;</code></a></td>
 <td><code>int</code></td>
 <td><code>0.4.0</code></td>
-<td>How many rewriting cycles across all rules to tolerate at maximum? 
-<p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-cycles</code> argument.</p><br /><strong>Default</strong>: <code>1</code><br /><strong>User Property</strong>: <code>hone.max-cycles</code></td></tr>
+<td>How many rewriting cycles across all rules to tolerate at maximum?
+<p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-cycles</code> argument.</p>
+<p>The default of one means phino walks the rule list once, in order, and stops, so a rule is never offered the output of a rule that comes after it. Phino's own default is 25, which keeps walking until nothing changes; raising this value therefore lets the set run toward a fixpoint, at the price of a longer build (see #1111).</p><br /><strong>Default</strong>: <code>1</code><br /><strong>User Property</strong>: <code>hone.max-cycles</code></td></tr>
 <tr class="b">
 <td><a href="#maxDepth"><code>&lt;maxDepth&gt;</code></a></td>
 <td><code>int</code></td>
 <td><code>0.4.0</code></td>
-<td>How many rewriting cycles per rule to tolerate at maximum? 
+<td>How many rewriting cycles per rule to tolerate at maximum?
 <p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-depth</code> argument.</p><br /><strong>Default</strong>: <code>500</code><br /><strong>User Property</strong>: <code>hone.max-depth</code></td></tr>
 <tr class="a">
 <td><a href="#phinoVersion"><code>&lt;phinoVersion&gt;</code></a></td>
@@ -200,7 +205,7 @@
 <td><a href="#rules"><code>&lt;rules&gt;</code></a></td>
 <td><code>String</code></td>
 <td><code>0.1.0</code></td>
-<td>List of built-in rules to use for optimization. 
+<td>List of built-in rules to use for optimization.
 <p>For example, <code>"simple,b*,!abc"</code> would include the <code>simple</code> rule, all rules that start with the <code>b</code> character, and exclude the <code>abc</code> rule.</p>
 <p>In order to disable them all, simply set this parameter to <code>none</code>.</p>
 <p>If you enable them all with <code>"*"</code>, your code most definitely will be corrupted, because some rules are for testing purposes only.</p><br /><strong>Default</strong>: <code>none</code><br /><strong>User Property</strong>: <code>hone.rules</code></td></tr>
@@ -218,7 +223,7 @@
 <td><a href="#skipIfNotSuitable"><code>&lt;skipIfNotSuitable&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.74.0</code></td>
-<td>Skip quietly if nothing is suitable for rewrite. 
+<td>Skip quietly if nothing is suitable for rewrite.
 <p>Some <code>.class</code> files may all get excluded from the pipeline (for example, the <code>streams/</code> rules require Java 16 bytecode and exclude every class below it), leaving nothing for the rewrite to work on. If this is set to <code>true</code>, that situation is only logged and the build proceeds; if <code>false</code>, the build fails.</p><br /><strong>Default</strong>: <code>true</code><br /><strong>User Property</strong>: <code>hone.skip-if-not-suitable</code></td></tr>
 <tr class="b">
 <td><a href="#skipOnWindows"><code>&lt;skipOnWindows&gt;</code></a></td>
@@ -229,13 +234,13 @@
 <td><a href="#skipPhino"><code>&lt;skipPhino&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.15.0</code></td>
-<td>Skip phino entirely. 
+<td>Skip phino entirely.
 <p>If this is set to <code>true</code>, phino is not executed and no rewriting happens.</p><br /><strong>Default</strong>: <code>false</code><br /><strong>User Property</strong>: <code>hone.skip-phino</code></td></tr>
 <tr class="b">
 <td><a href="#skipVerification"><code>&lt;skipVerification&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.31.0</code></td>
-<td>Skip the verification of the assembled bytecode. 
+<td>Skip the verification of the assembled bytecode.
 <p>After the rewriting, jeo assembles <code>.class</code> files back from XMIR and verifies that each of them conforms to the JVM specification and can be loaded. If this is set to <code>true</code>, that check is not performed: the build is faster, but a broken class reaches the runtime of the user and fails there with a <code>VerifyError</code>.</p>
 <p>Turn it on when the verifier stops on a type it can not resolve: jeo knows only the classes it assembles, so a method that touches a type from a dependency fails with <code>ClassNotFoundException</code> instead of a verdict on the bytecode (see jeo#1763).</p><br /><strong>Default</strong>: <code>false</code><br /><strong>User Property</strong>: <code>hone.skip-verification</code></td></tr>
 <tr class="a">
@@ -247,7 +252,7 @@
 <td><a href="#smallSteps"><code>&lt;smallSteps&gt;</code></a></td>
 <td><code>boolean</code></td>
 <td><code>0.3.0</code></td>
-<td>Small steps or big steps? 
+<td>Small steps or big steps?
 <p>Small steps mode will apply one rule at a time, producing separate <code>.phi</code> files. This may be useful for debugging the rules. To the contrary, big steps mode will apply all rules at once, which is faster but less transparent for debugging.</p><br /><strong>Default</strong>: <code>false</code><br /><strong>User Property</strong>: <code>hone.small-steps</code></td></tr>
 <tr class="a">
 <td><a href="#sudo"><code>&lt;sudo&gt;</code></a></td>
@@ -263,17 +268,18 @@
 <td><a href="#threads"><code>&lt;threads&gt;</code></a></td>
 <td><code>int</code></td>
 <td><code>0.11.0</code></td>
-<td>How many threads to use for rewriting? 
+<td>How many threads to use for rewriting?
 <p>By default, it is set to zero, which means the number of threads will be set to the number of CPUs on the machine. This is normally the most efficient choice for large projects. Set it to <code>1</code> to disable parallelism, or to any positive value to cap the number of worker threads.</p><br /><strong>Default</strong>: <code>0</code><br /><strong>User Property</strong>: <code>hone.threads</code></td></tr>
 <tr class="b">
 <td><a href="#timeout"><code>&lt;timeout&gt;</code></a></td>
 <td><code>int</code></td>
 <td><code>0.11.0</code></td>
-<td>How many seconds to spend on each <code>.phi</code> file at most? 
-<p>If rewriting for a file takes longer than the timeout, the file remains untouched. The timeout doesn't lead to runtime failure but only to the file processing being skipped.</p><br /><strong>Default</strong>: <code>999</code><br /><strong>User Property</strong>: <code>hone.timeout</code></td></tr></table></section><section><a id="Parameter_Details"></a>
+<td>How many seconds to spend on each <code>.phi</code> file at most?
+<p>If rewriting for a file takes longer than the timeout, the file remains untouched. The timeout doesn't lead to runtime failure but only to the file processing being skipped.</p>
+<p>The minimum is 5 seconds, because <code>rewrite.sh</code> rejects anything lower.</p><br /><strong>Default</strong>: <code>999</code><br /><strong>User Property</strong>: <code>hone.timeout</code></td></tr></table></section><section><a id="Parameter_Details"></a>
 <h2>Parameter Details</h2><a id="alwaysWithDocker"></a><section><a id="a.3CalwaysWithDocker.3E"></a>
 <h3>&lt;alwaysWithDocker&gt;</h3>
-<div>Run without Docker even if phino is available. 
+<div>Run without Docker even if phino is available.
 <p>If this is set to <code>true</code>, Docker is used even if phino is available. It is recommended to keep this parameter to <code>false</code>, thus making the build faster if it's possible.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>boolean</code></li>
@@ -298,23 +304,16 @@
 <li><strong>User Property</strong>: <code>hone.classes</code></li>
 <li><strong>Default</strong>: <code>classes</code></li></ul><hr /></section><a id="debug"></a><section><a id="a.3Cdebug.3E"></a>
 <h3>&lt;debug&gt;</h3>
-<div>Print all commands of all Bash scripts. 
+<div>Print all commands of all Bash scripts.
 <p>If this is set to <code>true</code>, all our internal bash scripts will start with <code>set -x</code>. This will lead to very verbose output but may help debug internal issues.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>boolean</code></li>
 <li><strong>Since</strong>: <code>0.11.0</code></li>
 <li><strong>Required</strong>: <code>No</code></li>
 <li><strong>User Property</strong>: <code>hone.debug</code></li>
-<li><strong>Default</strong>: <code>false</code></li></ul><hr /></section><a id="eoVersion"></a><section><a id="a.3CeoVersion.3E"></a>
-<h3>&lt;eoVersion&gt;</h3>
-<div>EO version to use.</div>
-<ul>
-<li><strong>Type</strong>: <code>java.lang.String</code></li>
-<li><strong>Since</strong>: <code>0.1.0</code></li>
-<li><strong>Required</strong>: <code>No</code></li>
-<li><strong>User Property</strong>: <code>hone.eo-version</code></li></ul><hr /></section><a id="excludes"></a><section><a id="a.3Cexcludes.3E"></a>
+<li><strong>Default</strong>: <code>false</code></li></ul><hr /></section><a id="excludes"></a><section><a id="a.3Cexcludes.3E"></a>
 <h3>&lt;excludes&gt;</h3>
-<div>Exclude patterns for .class files. 
+<div>Exclude patterns for .class files.
 <p>An array of patterns to exclude specific <code>.class</code> files from optimization. If not specified, no <code>.class</code> files will be excluded.</p>
 <p>Start them with <code>"/target/classes"</code>.</p></div>
 <ul>
@@ -323,7 +322,8 @@
 <li><strong>Required</strong>: <code>No</code></li>
 <li><strong>User Property</strong>: <code>hone.excludes</code></li></ul><hr /></section><a id="extra"></a><section><a id="a.3Cextra.3E"></a>
 <h3>&lt;extra&gt;</h3>
-<div>List of extra rules to use for optimization, provided as YAML files.</div>
+<div>List of extra rules to use for optimization, provided as YAML files.
+<p>An entry may be a file or a directory. A directory is walked recursively, so rules may be nested the way the built-in set is.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>java.util.List&lt;java.lang.String&gt;</code></li>
 <li><strong>Since</strong>: <code>0.1.0</code></li>
@@ -338,7 +338,7 @@
 <li><strong>User Property</strong>: <code>hone.extra-extensions</code></li>
 <li><strong>Default</strong>: <code>yml,yaml,phr</code></li></ul><hr /></section><a id="grepIn"></a><section><a id="a.3CgrepIn.3E"></a>
 <h3>&lt;grepIn&gt;</h3>
-<div>Grep XMIR files to rewrite. 
+<div>Grep XMIR files to rewrite.
 <p>Using this regular expression, you can filter in (include) XMIR files that need to be rewritten. It's advised to use this regex to save time. This is a good example to filter in only the files that contain <code>filter()</code> and <code>map()</code> methods:</p>
 <pre>&gt;(66-69-6C-74-65-72|6D-61-70)&lt;</pre>
 <p>Here, <code>66-69-6C-74-65-72</code> stands for the <code>"filter"</code> and <code>6D-61-70</code> for the <code>"map"</code>, in hexadecimal format.</p>
@@ -347,7 +347,17 @@
 <li><strong>Type</strong>: <code>java.lang.String</code></li>
 <li><strong>Since</strong>: <code>0.10.0</code></li>
 <li><strong>Required</strong>: <code>No</code></li>
-<li><strong>User Property</strong>: <code>hone.grep-in</code></li></ul><hr /></section><a id="image"></a><section><a id="a.3Cimage.3E"></a>
+<li><strong>User Property</strong>: <code>hone.grep-in</code></li></ul><hr /></section><a id="grepMethods"></a><section><a id="a.3CgrepMethods.3E"></a>
+<h3>&lt;grepMethods&gt;</h3>
+<div>Names of the methods to grep XMIR files for.
+<p>A readable alternative to <code>grepIn</code><!-- no javadoc sites associated -->: instead of writing the hex-byte regular expression by hand, list the names of the methods and the plugin builds the pattern from them, the same way it builds the default one. This is the same filter as the example above:</p>
+<pre>-Dhone.grep-methods=filter,map</pre>
+<p>It can't be used together with a custom <code>grep-in</code>.</p></div>
+<ul>
+<li><strong>Type</strong>: <code>java.util.List&lt;java.lang.String&gt;</code></li>
+<li><strong>Since</strong>: <code>0.33.0</code></li>
+<li><strong>Required</strong>: <code>No</code></li>
+<li><strong>User Property</strong>: <code>hone.grep-methods</code></li></ul><hr /></section><a id="image"></a><section><a id="a.3Cimage.3E"></a>
 <h3>&lt;image&gt;</h3>
 <div>Docker image to use.</div>
 <ul>
@@ -355,9 +365,9 @@
 <li><strong>Since</strong>: <code>0.1.0</code></li>
 <li><strong>Required</strong>: <code>No</code></li>
 <li><strong>User Property</strong>: <code>hone.image</code></li>
-<li><strong>Default</strong>: <code>yegor256/hone:0.32.0</code></li></ul><hr /></section><a id="includes"></a><section><a id="a.3Cincludes.3E"></a>
+<li><strong>Default</strong>: <code>yegor256/hone:0.33.0</code></li></ul><hr /></section><a id="includes"></a><section><a id="a.3Cincludes.3E"></a>
 <h3>&lt;includes&gt;</h3>
-<div>Include patterns for .class files. 
+<div>Include patterns for .class files.
 <p>An array of patterns to include specific <code>.class</code> files for optimization. If not specified, all <code>.class</code> files will be included.</p>
 <p>Start them with <code>"/target/classes"</code>.</p></div>
 <ul>
@@ -373,7 +383,7 @@
 <li><strong>Required</strong>: <code>No</code></li>
 <li><strong>User Property</strong>: <code>hone.jeo-version</code></li></ul><hr /></section><a id="killgrace"></a><section><a id="a.3Ckillgrace.3E"></a>
 <h3>&lt;killgrace&gt;</h3>
-<div>How many seconds to wait after the TERM signal before force-killing a timed-out phino process tree. 
+<div>How many seconds to wait after the TERM signal before force-killing a timed-out phino process tree.
 <p>The watchdog of <code>rewrite.sh</code> sends TERM to the whole process group once the <code>hone.timeout</code> deadline passes, then gives the tree this grace window to clean up, and finally force-kills whatever survived, so no orphan phino is left burning CPU (see #863).</p></div>
 <ul>
 <li><strong>Type</strong>: <code>int</code></li>
@@ -382,8 +392,9 @@
 <li><strong>User Property</strong>: <code>hone.kill-grace</code></li>
 <li><strong>Default</strong>: <code>10</code></li></ul><hr /></section><a id="maxCycles"></a><section><a id="a.3CmaxCycles.3E"></a>
 <h3>&lt;maxCycles&gt;</h3>
-<div>How many rewriting cycles across all rules to tolerate at maximum? 
-<p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-cycles</code> argument.</p></div>
+<div>How many rewriting cycles across all rules to tolerate at maximum?
+<p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-cycles</code> argument.</p>
+<p>The default of one means phino walks the rule list once, in order, and stops, so a rule is never offered the output of a rule that comes after it. Phino's own default is 25, which keeps walking until nothing changes; raising this value therefore lets the set run toward a fixpoint, at the price of a longer build (see #1111).</p></div>
 <ul>
 <li><strong>Type</strong>: <code>int</code></li>
 <li><strong>Since</strong>: <code>0.4.0</code></li>
@@ -391,7 +402,7 @@
 <li><strong>User Property</strong>: <code>hone.max-cycles</code></li>
 <li><strong>Default</strong>: <code>1</code></li></ul><hr /></section><a id="maxDepth"></a><section><a id="a.3CmaxDepth.3E"></a>
 <h3>&lt;maxDepth&gt;</h3>
-<div>How many rewriting cycles per rule to tolerate at maximum? 
+<div>How many rewriting cycles per rule to tolerate at maximum?
 <p>This number doesn't need to be changed. However, it may be used for debugging. The larger the number, the longer optimization might take. We pass this number to <code>phino</code> as the <code>--max-depth</code> argument.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>int</code></li>
@@ -407,7 +418,7 @@
 <li><strong>Required</strong>: <code>No</code></li>
 <li><strong>User Property</strong>: <code>hone.phino-version</code></li></ul><hr /></section><a id="rules"></a><section><a id="a.3Crules.3E"></a>
 <h3>&lt;rules&gt;</h3>
-<div>List of built-in rules to use for optimization. 
+<div>List of built-in rules to use for optimization.
 <p>For example, <code>"simple,b*,!abc"</code> would include the <code>simple</code> rule, all rules that start with the <code>b</code> character, and exclude the <code>abc</code> rule.</p>
 <p>In order to disable them all, simply set this parameter to <code>none</code>.</p>
 <p>If you enable them all with <code>"*"</code>, your code most definitely will be corrupted, because some rules are for testing purposes only.</p></div>
@@ -434,7 +445,7 @@
 <li><strong>User Property</strong>: <code>hone.skip-if-no-classes</code></li>
 <li><strong>Default</strong>: <code>true</code></li></ul><hr /></section><a id="skipIfNotSuitable"></a><section><a id="a.3CskipIfNotSuitable.3E"></a>
 <h3>&lt;skipIfNotSuitable&gt;</h3>
-<div>Skip quietly if nothing is suitable for rewrite. 
+<div>Skip quietly if nothing is suitable for rewrite.
 <p>Some <code>.class</code> files may all get excluded from the pipeline (for example, the <code>streams/</code> rules require Java 16 bytecode and exclude every class below it), leaving nothing for the rewrite to work on. If this is set to <code>true</code>, that situation is only logged and the build proceeds; if <code>false</code>, the build fails.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>boolean</code></li>
@@ -451,7 +462,7 @@
 <li><strong>User Property</strong>: <code>hone.skipOnWindows</code></li>
 <li><strong>Default</strong>: <code>false</code></li></ul><hr /></section><a id="skipPhino"></a><section><a id="a.3CskipPhino.3E"></a>
 <h3>&lt;skipPhino&gt;</h3>
-<div>Skip phino entirely. 
+<div>Skip phino entirely.
 <p>If this is set to <code>true</code>, phino is not executed and no rewriting happens.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>boolean</code></li>
@@ -460,7 +471,7 @@
 <li><strong>User Property</strong>: <code>hone.skip-phino</code></li>
 <li><strong>Default</strong>: <code>false</code></li></ul><hr /></section><a id="skipVerification"></a><section><a id="a.3CskipVerification.3E"></a>
 <h3>&lt;skipVerification&gt;</h3>
-<div>Skip the verification of the assembled bytecode. 
+<div>Skip the verification of the assembled bytecode.
 <p>After the rewriting, jeo assembles <code>.class</code> files back from XMIR and verifies that each of them conforms to the JVM specification and can be loaded. If this is set to <code>true</code>, that check is not performed: the build is faster, but a broken class reaches the runtime of the user and fails there with a <code>VerifyError</code>.</p>
 <p>Turn it on when the verifier stops on a type it can not resolve: jeo knows only the classes it assembles, so a method that touches a type from a dependency fails with <code>ClassNotFoundException</code> instead of a verdict on the bytecode (see jeo#1763).</p></div>
 <ul>
@@ -478,7 +489,7 @@
 <li><strong>User Property</strong>: <code>hone.skipWithoutDocker</code></li>
 <li><strong>Default</strong>: <code>false</code></li></ul><hr /></section><a id="smallSteps"></a><section><a id="a.3CsmallSteps.3E"></a>
 <h3>&lt;smallSteps&gt;</h3>
-<div>Small steps or big steps? 
+<div>Small steps or big steps?
 <p>Small steps mode will apply one rule at a time, producing separate <code>.phi</code> files. This may be useful for debugging the rules. To the contrary, big steps mode will apply all rules at once, which is faster but less transparent for debugging.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>boolean</code></li>
@@ -503,7 +514,7 @@
 <li><strong>User Property</strong>: <code>hone.target</code></li>
 <li><strong>Default</strong>: <code>${project.build.directory}</code></li></ul><hr /></section><a id="threads"></a><section><a id="a.3Cthreads.3E"></a>
 <h3>&lt;threads&gt;</h3>
-<div>How many threads to use for rewriting? 
+<div>How many threads to use for rewriting?
 <p>By default, it is set to zero, which means the number of threads will be set to the number of CPUs on the machine. This is normally the most efficient choice for large projects. Set it to <code>1</code> to disable parallelism, or to any positive value to cap the number of worker threads.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>int</code></li>
@@ -512,8 +523,9 @@
 <li><strong>User Property</strong>: <code>hone.threads</code></li>
 <li><strong>Default</strong>: <code>0</code></li></ul><hr /></section><a id="timeout"></a><section><a id="a.3Ctimeout.3E"></a>
 <h3>&lt;timeout&gt;</h3>
-<div>How many seconds to spend on each <code>.phi</code> file at most? 
-<p>If rewriting for a file takes longer than the timeout, the file remains untouched. The timeout doesn't lead to runtime failure but only to the file processing being skipped.</p></div>
+<div>How many seconds to spend on each <code>.phi</code> file at most?
+<p>If rewriting for a file takes longer than the timeout, the file remains untouched. The timeout doesn't lead to runtime failure but only to the file processing being skipped.</p>
+<p>The minimum is 5 seconds, because <code>rewrite.sh</code> rejects anything lower.</p></div>
 <ul>
 <li><strong>Type</strong>: <code>int</code></li>
 <li><strong>Since</strong>: <code>0.11.0</code></li>

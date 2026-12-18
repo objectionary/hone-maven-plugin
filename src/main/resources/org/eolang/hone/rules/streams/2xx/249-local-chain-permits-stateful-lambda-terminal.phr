@@ -1,0 +1,124 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The lambda-terminal twin of `248-local-chain-permits-stateful`, and the
+# second of the two repairs #994 named for the locality guard it reverted
+# (#971, #1438).
+#
+# `111` lifts every zero-capture lambda together with the `invokeinterface` it
+# is an argument to into a single `Φ.hone.lambda` pragma whose `stream` binding
+# names the swallowed call. That covers the terminals that take a lambda just
+# as much as the stage operators: by the time this rule runs, a
+# `forEach(x -> …)`, `anyMatch(…)`, `reduce(…, …)` or
+# `collect(Supplier, BiConsumer, BiConsumer)` has left NO
+# `Φ.jeo.opcode.invokeinterface` behind, so the opcode form `248` matches is
+# blind to every such chain — the whole body may end in a lambda pragma, the
+# terminal half of the precondition looks unsatisfied, and `250` would revert a
+# provably local fusion. Exactly this, over a `distinct` in front of a throwing
+# `filter`, is the shape that made #994 revert the guard: RandomPipeline seed
+# 117 died in the verifier because the chain was wrongly judged non-local.
+#
+# So the terminal half of the precondition gets a second spelling: the same
+# source ahead of the pragma, and a `Φ.hone.lambda` BEHIND it whose
+# `stream.method` names a terminal. The stage operators that take a lambda
+# (`map`, `filter`, `peek`, `dropWhile`, the primitive twins) have all been
+# converted by `201`-`208` before this rule runs, so a `Φ.hone.lambda` that
+# survives into the mid-2xx is a terminal or an operator nobody lifts
+# (`mapMulti`, `sorted`) — and the latter are not in the terminal list, so they
+# cannot fake the precondition.
+#
+# Everything else is `248`'s, character for character, and the two must stay
+# that way: a source or terminal recognised by one and not the other would make
+# the same chain earn the rename in one rule and miss it in the other, and the
+# `when` block here must stay in step with `117`'s pair the way `454` keeps its
+# own pair. The mark is the same RENAME, so this rule cannot re-fire either,
+# and a chain matched by both twins is renamed once — the second twin finds
+# only the `local-*` form, which is not in its `or`.
+name: local-chain-permits-stateful-lambda-terminal
+pattern: |
+  ⟦
+    𝐵-before,
+    𝜏-source ↦ ⟦
+      φ ↦ Φ.jeo.opcode.𝜏-sop,
+      𝜏-sclass ↦ 𝑒-sclass,
+      𝜏-smethod ↦ 𝑒-smethod,
+      𝐵-source-rest
+    ⟧,
+    𝐵-mid,
+    𝜏-stateful ↦ ⟦
+      φ ↦ Φ.hone.𝜏-op,
+      𝐵-stateful-rest
+    ⟧,
+    𝐵-tail,
+    𝜏-terminal ↦ ⟦
+      φ ↦ Φ.hone.lambda,
+      𝐵-lambda-head,
+      stream ↦ ⟦
+        class ↦ 𝑒-lclass,
+        method ↦ 𝑒-lmethod,
+        signature ↦ 𝑒-lsig
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+result: |
+  ⟦
+    𝐵-before,
+    𝜏-source ↦ ⟦
+      φ ↦ Φ.jeo.opcode.𝜏-sop,
+      𝜏-sclass ↦ 𝑒-sclass,
+      𝜏-smethod ↦ 𝑒-smethod,
+      𝐵-source-rest
+    ⟧,
+    𝐵-mid,
+    𝜏-stateful ↦ ⟦
+      φ ↦ Φ.hone.𝜏-local-op,
+      𝐵-stateful-rest
+    ⟧,
+    𝐵-tail,
+    𝜏-terminal ↦ ⟦
+      φ ↦ Φ.hone.lambda,
+      𝐵-lambda-head,
+      stream ↦ ⟦
+        class ↦ 𝑒-lclass,
+        method ↦ 𝑒-lmethod,
+        signature ↦ 𝑒-lsig
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+when:
+  and:
+    - or:
+        - eq: [𝜏-op, 'distinct']
+        - eq: [𝜏-op, 'skip']
+        - eq: [𝜏-op, 'dropWhile']
+    - matches:
+        - '^(collect|toList|toArray|count|sum|min|max|average|reduce|forEach|forEachOrdered|findFirst|findAny|anyMatch|allMatch|noneMatch|summaryStatistics)$'
+        - 𝑒-lmethod
+    - or:
+        - and:
+            - eq: [𝜏-sop, 'invokestatic']
+            - matches: ['^java/util/stream/(Stream|IntStream|LongStream|DoubleStream)$', 𝑒-sclass]
+            - matches: ['^(of|ofNullable|empty|iterate|generate|concat|range|rangeClosed)$', 𝑒-smethod]
+        - and:
+            - eq: [𝜏-sop, 'invokestatic']
+            - eq: [𝑒-sclass, '"java/util/Arrays"']
+            - eq: [𝑒-smethod, '"stream"']
+        - and:
+            - matches: ['^java/util/[A-Z][A-Za-z]*$', 𝑒-sclass]
+            - eq: [𝑒-smethod, '"stream"']
+        - and:
+            - matches: ['^java/lang/(String|CharSequence)$', 𝑒-sclass]
+            - matches: ['^(chars|codePoints|lines)$', 𝑒-smethod]
+where:
+  - meta: 𝑒-op
+    function: string
+    args: [𝜏-op]
+  - meta: 𝑒-local-op
+    function: concat
+    args: ['"local-"', 𝑒-op]
+  - meta: 𝜏-local-op
+    function: tau
+    args: [𝑒-local-op]

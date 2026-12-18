@@ -4,7 +4,8 @@
 # yamllint disable rule:line-length
 # Sibling of `307-distinct-to-distill`, for the one distinct pragma that can
 # still reach a PARALLEL pipeline: the one `217-unordered-permits-distinct` has
-# stamped `unordered ↦ Φ.true`. It sorts after `307-distinct-to-distill` and
+# stamped `unordered ↦ Φ.true`, then renamed `local-distinct` by the locality
+# twins when the chain is also local (#971). It sorts after `307-distinct-to-distill` and
 # both are closed on their own form, so exactly one of them fires and the order
 # between them does not matter; the number stays 307 because the two folds are
 # one scheduling step (CLAUDE.md, "reuse the lower one and let the name carry
@@ -44,7 +45,7 @@
 name: unordered-distinct-to-distill
 pattern: |
   ⟦
-    φ ↦ Φ.hone.distinct,
+    φ ↦ Φ.hone.local-distinct,
     class ↦ 𝑒-class,
     stream-class ↦ 𝑒-stream-class,
     unordered ↦ Φ.true

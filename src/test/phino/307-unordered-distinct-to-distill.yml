@@ -8,7 +8,7 @@ input: |
   ⟦
     body ↦ ⟦
       op1 ↦ ⟦
-        φ ↦ Φ.hone.distinct,
+        φ ↦ Φ.hone.local-distinct,
         class ↦ "Foo",
         stream-class ↦ "java/util/stream/Stream",
         unordered ↦ Φ.true

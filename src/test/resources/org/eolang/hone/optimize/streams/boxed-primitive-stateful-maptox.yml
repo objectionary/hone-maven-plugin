@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# A primitive distinct() or skip() followed by the user's boxed() and mapToX()
+# must keep the wrapper the user's boxed() promised until the trailing mapToX
+# consumes it (#1224). 221 cancels the synthetic sandwich unbox against boxed()
+# and leaves a primitive map from that unbox; 228 drops that map when the next
+# unbox consumes the same wrapper, so the run lowers to one mapMultiToX.
+java: |
+  package boxedprimitivestatefulmaptox;
+  import java.util.stream.DoubleStream;
+  import java.util.stream.IntStream;
+  import java.util.stream.LongStream;
+  public class X {
+    public static void main(String[] a) {
+      int ints = IntStream.of(1, 2, 2, 3)
+        .distinct().boxed().mapToInt(x -> x + 1).sum();
+      long longs = LongStream.of(1L, 1L, 2L, 3L)
+        .distinct().boxed().mapToLong(x -> x * 10).sum();
+      double doubles = DoubleStream.of(1.5, 1.5, 2.5, 3.5)
+        .skip(1).boxed().mapToDouble(x -> x + 0.5).sum();
+      System.out.printf("The result is %d/%d/%d%n", ints, longs, (int) doubles);
+    }
+  }
+grep-in: ".*"
+log:
+  - "Modified 1/1 X.phi"
+  - "Finished rewriting 1 file"
+  - "BUILD SUCCESS"
+  - "The result is 9/60/9"

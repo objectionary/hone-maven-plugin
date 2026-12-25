@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The review on #1445 moved the #1233 collision to the FINAL generated name:
+# the class-anchored spelling `distill_502_<sanitized class name>_<mint>` is
+# exactly as predictable as the bare `distill_502%d` was, so a class that
+# declares a method named like the final mint still received a duplicate
+# method and died at class load with `ClassFormatError: Duplicate method
+# name`. This fixture reserves that final spelling: its hand-written
+# `distill_502_fusion_CDistillNameCollision_9480` is the very name the rules
+# mint for this pipeline under the pinned phino 0.0.164.
+#
+# The rules themselves cannot see the method table of the class (the
+# functions a where clause may call are pure string operations), so the retry
+# happens where the whole document is visible: `rewrite.sh` re-mints a taken
+# `target-method` after the rules mint it and before rules 511/512
+# materialize it, moving only the four-digit suffix until the name is free.
+# The log line below pins the fresh spelling the pass drew; "BUILD SUCCESS"
+# proves jeo assembled a class without a duplicate method name, and the
+# runtime line proves the fused pipeline still computes the same sum through
+# the fresh method.
+java: |
+  package fusion;
+  import java.util.function.Function;
+  import java.util.function.Predicate;
+  import java.util.stream.Stream;
+  public class CDistillNameCollision {
+    static int kept() {
+      return Stream.of(1, 2, 3, 4, 5, 6)
+        .map(new W())
+        .filter(new Q())
+        .reduce(0, Integer::sum);
+    }
+    static void distill_502_fusion_CDistillNameCollision_9480(java.util.List state,
+        java.lang.Object item, java.util.function.Consumer consumer) {
+      consumer.accept(item);
+    }
+    public static void main(String[] args) {
+      System.out.printf("The result is %d%n", kept());
+    }
+    static final class W implements Function<Integer, Integer> {
+      @Override
+      public Integer apply(final Integer x) {
+        return x * 2;
+      }
+    }
+    static final class Q implements Predicate<Integer> {
+      @Override
+      public boolean test(final Integer x) {
+        return x < 9;
+      }
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "Re-minted taken target-method distill_502_fusion_CDistillNameCollision_9480 as distill_502_fusion_CDistillNameCollision_9481"
+  - "The result is 20"
+after:
+  invokedynamic: 2

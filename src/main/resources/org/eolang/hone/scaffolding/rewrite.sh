@@ -110,6 +110,158 @@ function now {
   perl -MTime::HiRes=time -e 'printf "%.6f\n", time' 2>/dev/null || date '+%s'
 }
 
+function remint_taken_methods {
+  # Re-mint `target-method` values that the class being optimized already
+  # declares as methods (see #1233). Rules 501 and 502 mint these names and
+  # rules 511/512 materialize them as methods later in the pipeline; phino
+  # seeds its generator identically on every run and avoids only the names it
+  # minted itself, never the ones already declared in the class, so a class
+  # owning a method named exactly like the mint received a duplicate method
+  # and died at class load with ClassFormatError. The rules cannot retry the
+  # name themselves: a rule matches one subgraph of the document and the
+  # functions a where clause may call are pure string operations with no
+  # access to the method table of the class. This pass runs where the whole
+  # document is visible, after the mints and before the materializers: every
+  # `target-method` binding whose value is already taken is rewritten to the
+  # same fresh candidate, drawn in the style the rules generate (only the
+  # trailing four-digit suffix of the mint moves, retried until free against
+  # the method names the document declares and the other mints of the run).
+  # The bindings of one firing share one value and are rewritten together, so
+  # rules 511/512 materialize the fresh name and rules 601/701 reference it
+  # in the invokedynamic call site without any further bookkeeping.
+  local doc="${1}"
+  local tmp="${doc}.remint.$$"
+  local logf="${doc}.remint.log"
+  rm -f "${logf}"
+  # Atomic, like every other write of this script: a failed pass must leave
+  # the document it was given intact (see #837).
+  awk -v logfile="${logf}" '
+    { lines[NR] = $0 }
+    END {
+      n = NR
+      # Method names: a `name ↦ "..."` binding is a method name when its
+      # enclosing block also binds φ to Φ.jeo.method. The class itself binds
+      # φ to Φ.jeo.class, fields to Φ.jeo.field and inner-class records to
+      # Φ.jeo.inner-class, and opcodes or bootstrap handles carry no `name`
+      # binding at all, so those never join the taken set.
+      for (i = 1; i <= n; i++) {
+        line = lines[i]
+        if (match(line, /^ +name ↦ "/)) {
+          match(line, /^ +/)
+          indent = RLENGTH
+          opener = 0
+          for (j = i - 1; j >= 1; j--) {
+            match(lines[j], /^ */)
+            lead = RLENGTH
+            if (lead < indent - 2) {
+              break
+            }
+            if (lead == indent - 2 && lines[j] ~ /↦ ⟦$/) {
+              opener = j
+              break
+            }
+          }
+          if (opener == 0) {
+            continue
+          }
+          ismethod = 0
+          for (j = opener + 1; j <= n; j++) {
+            match(lines[j], /^ */)
+            lead = RLENGTH
+            if (lead <= indent - 2) {
+              break
+            }
+            if (lead == indent && lines[j] ~ /^ *φ ↦ Φ\.jeo\.method/) {
+              ismethod = 1
+              break
+            }
+          }
+          if (ismethod) {
+            q1 = index(line, "\"")
+            rest = substr(line, q1 + 1)
+            q2 = index(rest, "\"")
+            taken[substr(rest, 1, q2 - 1)] = 1
+          }
+        }
+      }
+      # The mints the rules left in this document, in document order:
+      for (i = 1; i <= n; i++) {
+        line = lines[i]
+        if (match(line, /^ +target-method ↦ "/)) {
+          q1 = index(line, "\"")
+          rest = substr(line, q1 + 1)
+          q2 = index(rest, "\"")
+          value = substr(rest, 1, q2 - 1)
+          if (!(value in seen)) {
+            seen[value] = 1
+            values[vc++] = value
+          }
+        }
+      }
+      # Retry every taken mint, starting with the suffix right after the one
+      # the rules drew, and give all bindings of one firing the same value:
+      for (v = 0; v < vc; v++) {
+        name = values[v]
+        if (!(name in taken)) {
+          continue
+        }
+        if (!match(name, /^.*[^0-9][0-9][0-9][0-9][0-9]$/)) {
+          print "target-method value " name " does not carry a mint suffix, left as is" >> logfile
+          continue
+        }
+        prefix = substr(name, 1, length(name) - 4)
+        digits = substr(name, length(name) - 3) + 0
+        chosen = ""
+        for (attempt = 0; attempt < 10000; attempt++) {
+          digits = (digits + 1) % 10000
+          candidate = sprintf("%s%04d", prefix, digits)
+          if (!(candidate in taken) && !(candidate in seen) && !(candidate in freshmap)) {
+            chosen = candidate
+            break
+          }
+        }
+        if (chosen == "") {
+          print "no free mint candidate for " name ", left as is" >> logfile
+          continue
+        }
+        freshmap[name] = chosen
+        print "Re-minted taken target-method " name " as " chosen >> logfile
+      }
+      for (i = 1; i <= n; i++) {
+        line = lines[i]
+        if (match(line, /^ +target-method ↦ "/)) {
+          q1 = index(line, "\"")
+          rest = substr(line, q1 + 1)
+          q2 = index(rest, "\"")
+          value = substr(rest, 1, q2 - 1)
+          if (value in freshmap) {
+            lines[i] = substr(line, 1, q1) freshmap[value] substr(line, q1 + length(value) + 1)
+          }
+        }
+        print lines[i]
+      }
+    }
+  ' "${doc}" > "${tmp}" && [ -s "${tmp}" ] && mv -f "${tmp}" "${doc}" || {
+    rm -f "${tmp}" "${logf}"
+    echo "Re-minting taken target-methods in ${doc} failed" >&2
+    return 1
+  }
+  if [ -s "${logf}" ]; then
+    cat "${logf}"
+  fi
+  rm -f "${logf}"
+}
+
+# The rules that materialize a method from a `target-method` binding (rules
+# 511 and 512). Everything before them may mint such bindings; the re-mint
+# pass must run once, after the mints and before the first of them:
+function is_materializing_rule {
+  case "${1##*/}" in
+    511-*|512-*) return 0 ;;
+  esac
+  return 1
+}
+
 function q {
   # Bash-compatible quoting of a single argument (portable printf %q).
   printf '%q' "${1}"
@@ -240,9 +392,17 @@ function rewrite {
     if [ "${width}" -lt 2 ]; then
       width=2
     fi
+    reminted=false
     for rule in "${rules[@]}"; do
       m=$(basename "${rule}")
       m="${m%.*}"
+      if [ "${reminted}" == 'false' ] && is_materializing_rule "${m}"; then
+        # The mints exist by now and the methods they name are not
+        # materialized yet: this is where a taken `target-method` gets
+        # retried, so rules 511/512 materialize the fresh name (see #1233).
+        remint_taken_methods "${pho}"
+        reminted=true
+      fi
       pos=$(( pos + 1 ))
       t="${pho}.$(printf "%0${width}d" "${pos}")"
       atomic_write "${t}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --sweet --rule "${rule}" "${pho}"
@@ -256,11 +416,37 @@ function rewrite {
       cp "${t}" "${pho}"
     done
   else
-    opts=()
+    # In big steps all rules are offered to phino at once, so there is no
+    # on-disk document between the rules that mint `target-method` names and
+    # the rules that materialize them. The walk is split at the first
+    # materializer (511/512): the first half mints, the re-mint pass retries
+    # the taken names, the second half materializes. Within one pass of the
+    # rule list the split does not reorder anything, and with the built-in
+    # rule set no rule of the first half can fire on the output of the second
+    # half, so the result is the walk the single call would have produced
+    # (see #1233).
+    shared=(rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --sweet)
+    before=()
+    after=()
+    splitting=false
     for rule in "${rules[@]}"; do
-      opts+=("--rule=${rule}")
+      if is_materializing_rule "${rule}"; then
+        splitting=true
+      fi
+      if [ "${splitting}" == 'true' ]; then
+        after+=("--rule=${rule}")
+      else
+        before+=("--rule=${rule}")
+      fi
     done
-    atomic_write "${pho}" phino rewrite "${phinopts[@]}" --max-cycles "${HONE_MAX_CYCLES}" --max-depth "${HONE_MAX_DEPTH}" --sweet "${opts[@]}" "${phi}"
+    if [ "${#before[@]}" -gt 0 ] && [ "${#after[@]}" -gt 0 ]; then
+      atomic_write "${pho}.pre" phino "${shared[@]}" "${before[@]}" "${phi}"
+      remint_taken_methods "${pho}.pre"
+      atomic_write "${pho}" phino "${shared[@]}" "${after[@]}" "${pho}.pre"
+      rm -f "${pho}.pre"
+    else
+      atomic_write "${pho}" phino "${shared[@]}" "${before[@]}" "${after[@]}" "${phi}"
+    fi
   fi
   s_size=$(du -sh "${xi}" | cut -f1)
   s_lines=$(wc -l < "${pho}" | xargs)

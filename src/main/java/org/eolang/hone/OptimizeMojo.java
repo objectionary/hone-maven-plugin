@@ -364,7 +364,7 @@ public final class OptimizeMojo extends AbstractMojo {
      * <p>An array of patterns to include specific {@code .class} files for optimization.
      * If not specified, all {@code .class} files will be included.</p>
      *
-     * <p>Start them with {@code "/target/classes"}.</p>
+     * <p>Patterns are relative to the configured classes directory.</p>
      *
      * @since 0.1.0
      */
@@ -377,7 +377,7 @@ public final class OptimizeMojo extends AbstractMojo {
      * <p>An array of patterns to exclude specific {@code .class} files from optimization.
      * If not specified, no {@code .class} files will be excluded.</p>
      *
-     * <p>Start them with {@code "/target/classes"}.</p>
+     * <p>Patterns are relative to the configured classes directory.</p>
      *
      * @since 0.1.0
      */

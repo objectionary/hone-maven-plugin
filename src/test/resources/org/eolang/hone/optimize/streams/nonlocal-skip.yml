@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# A stateful operator on a chain whose parallelism is decided somewhere else
+# (#1438, which is #971 again — its first fix rode in on #993 and was reverted
+# by #994). The parallel guards `222`/`223` look for a `parallel()` or
+# `parallelStream()` call in the ENCLOSING METHOD only, which is blind in the
+# under-broad direction: a stream can be parallel without the word appearing
+# anywhere in the method that fuses its `skip()`.
+#
+# Three pipelines, one per way the chain can escape the method:
+#   * handed  — the stream arrives as a PARAMETER. Nothing here says parallel,
+#     and nothing here can know; `handed(items.parallelStream())` is a legal
+#     call, and on an ordered parallel stream the native `skip(2)` drops the
+#     first two elements in encounter order every time, while the fused
+#     `long[1]` countdown is shared by the ForkJoin workers and counts in
+#     ARRIVAL order — the wrong elements dropped, non-deterministically. The
+#     skip stays native; the map behind it still fuses, being stateless and
+#     therefore parallel-safe.
+#   * returned — the pipeline leaves UNTERMINATED, so the caller finishes it
+#     and may add `parallel()` first. No terminal in this body, so no rename.
+#   * local   — source and terminal both here. Fuses, exactly as before: this
+#     is the case the guard must not cost anything.
+#
+# The printed line is deterministic — every stream in `main` is sequential, so
+# the three sizes are fixed — and the counts carry the structural claim: the
+# two handed/returned skips survive as native `Stream.skip()` calls (the
+# before/after `skip` counts differ by exactly the `local` one that folds
+# away), where master folded all three.
+java: |
+  package nonlocalskip;
+  import java.util.List;
+  import java.util.stream.IntStream;
+  import java.util.stream.Stream;
+  public class X {
+    private static final List<Integer> W =
+      List.of(3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3, 2, 3, 8, 4);
+    // the stream arrives as a PARAMETER: the caller decides whether it is parallel
+    private static List<Integer> handed(final Stream<Integer> in) {
+      return in.skip(2).map(x -> x * 10).toList();
+    }
+    // no terminal here: the CALLER finishes the pipeline, and may add parallel()
+    private static Stream<Integer> returned() {
+      return W.stream().skip(2).map(x -> x * 10);
+    }
+    // source and terminal both here, so the chain cannot be made parallel elsewhere
+    private static List<Integer> local() {
+      return IntStream.range(0, 40).boxed().skip(2).map(x -> x * 10).toList();
+    }
+    public static void main(String[] a) {
+      System.out.printf(
+        "The result is %d/%d/%d%n",
+        handed(W.stream()).size(), returned().toList().size(), local().size()
+      );
+    }
+  }
+grep-in: ".*"
+log:
+  - "Modified 1/1 X.phi"
+  - "Finished rewriting 1 file"
+  - "BUILD SUCCESS"
+  - "The result is 18/18/38"
+before:
+  invokedynamic: 3
+  invokeinterface: 15
+after:
+  invokedynamic: 3
+  invokeinterface: 17

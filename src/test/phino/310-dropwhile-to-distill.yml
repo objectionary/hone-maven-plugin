@@ -8,7 +8,7 @@ input: |
   ⟦
     body ↦ ⟦
       op1 ↦ ⟦
-        φ ↦ Φ.hone.dropWhile,
+        φ ↦ Φ.hone.local-dropWhile,
         opcode ↦ "invokestatic",
         class ↦ "Foo",
         bridge-input ↦ "Ljava/lang/Integer;",

@@ -15,6 +15,14 @@
 # between them. After
 # insertion the two are no longer adjacent, so it fires once per site.
 #
+# The stateful names in the list carry the `local-` prefix the locality twins
+# stamp (#971): `248`/`249` and `117` decide locality BEFORE any dup is
+# inserted, and `250`/`117-unlocal` revert whatever did not earn the mark, so
+# by the time this rule runs no bare distinct, skip, dropWhile or cp-dropWhile
+# pragma exists — a surviving one is always `local-*`. The prefixes were
+# learned together with the guard's restoration; this rule matching the bare
+# names would simply never fire on them again.
+#
 # The three guards disagree about the ORDER of their bindings, and phino
 # matches bindings positionally — a 𝐵 meta swallows a run of them, everything
 # else has to line up one for one. 216 and 220 mint `class` directly behind
@@ -131,11 +139,11 @@ result: |
 when:
   and:
     - or:
-        - eq: [𝜏-one, 'distinct']
-        - eq: [𝜏-one, 'skip']
-        - eq: [𝜏-one, 'dropWhile']
+        - eq: [𝜏-one, 'local-distinct']
+        - eq: [𝜏-one, 'local-skip']
+        - eq: [𝜏-one, 'local-dropWhile']
         - eq: [𝜏-one, 'c-map']
-        - eq: [𝜏-one, 'cp-dropWhile']
+        - eq: [𝜏-one, 'local-cp-dropWhile']
         - eq: [𝜏-one, 'cp-filter']
         - eq: [𝜏-one, 'named-filter']
         - eq: [𝜏-one, 'named-map']

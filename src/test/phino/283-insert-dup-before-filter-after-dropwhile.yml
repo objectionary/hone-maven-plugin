@@ -22,7 +22,7 @@ input: |
   ⟦
     body ↦ ⟦
       op1 ↦ ⟦
-        φ ↦ Φ.hone.dropWhile,
+        φ ↦ Φ.hone.local-dropWhile,
         opcode ↦ "invokestatic",
         class ↦ "drop/X",
         bridge-input ↦ "Ljava/lang/Long;",
@@ -58,4 +58,4 @@ input: |
     ⟧
   ⟧
 expected:
-  - ⟦ 𝐵-head, 𝜏-drop ↦ ⟦ φ ↦ Φ.hone.dropWhile, 𝐵-drop ⟧, 𝜏-dup ↦ ⟦ φ ↦ Φ.hone.dup, opcode ↦ "dup", class ↦ "drop/X" ⟧, 𝜏-filter ↦ ⟦ φ ↦ Φ.hone.p-filter, 𝐵-filter ⟧, 𝐵-tail ⟧
+  - ⟦ 𝐵-head, 𝜏-drop ↦ ⟦ φ ↦ Φ.hone.local-dropWhile, 𝐵-drop ⟧, 𝜏-dup ↦ ⟦ φ ↦ Φ.hone.dup, opcode ↦ "dup", class ↦ "drop/X" ⟧, 𝜏-filter ↦ ⟦ φ ↦ Φ.hone.p-filter, 𝐵-filter ⟧, 𝐵-tail ⟧

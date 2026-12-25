@@ -1,0 +1,138 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The lambda-terminal twin of `117-local-chain-permits-cp-dropwhile`, the
+# capturing dropWhile's share of the second repair #994 named (#971, #1438).
+#
+# `111` lifts a terminal that takes a lambda — `forEach(x -> …)`,
+# `anyMatch(…)`, `collect(…)`, `reduce(…, …)` — into a single `Φ.hone.lambda`
+# whose `stream` binding names the swallowed call, so no
+# `Φ.jeo.opcode.invokeinterface` for the terminal survives into 1xx. A chain
+# ending in such a terminal fails the opcode form `117-local-chain-permits-`
+# `cp-dropwhile` matches and would be judged non-local by
+# `117-unlocal-reverts-cp-dropwhile`, reverting a provably local fusion — the
+# exact misjudgement that made #994 revert the #993 guard, there over a
+# distinct in front of a throwing filter with `forEach` as the terminal.
+#
+# So the terminal half of the precondition gets its second spelling here: the
+# same source ahead of the pragma, and a `Φ.hone.lambda` behind it whose
+# `stream.method` names a terminal. At 1xx the lambda-swallowed STAGE
+# operators (`map`, `filter`, `peek`) are still `Φ.hone.lambda` too — `201`
+# and friends have not run yet — but none of them names a terminal, so the
+# `matches` below cannot mistake one for the end of the chain.
+#
+# Everything else is `117-local-chain-permits-cp-dropwhile`'s, character for
+# character, and the three `when` blocks of the `117`/`248` family must stay in
+# step: a source or terminal recognised by one and not the other would make a
+# capturing dropWhile and a plain one disagree about whether the same chain is
+# local. The mark is the same RENAME, so neither twin can re-fire, and a chain
+# both twins match is renamed once — the second finds only `local-cp-dropWhile`,
+# which is not a shape either pattern carries.
+name: local-chain-permits-cp-dropwhile-lambda-terminal
+pattern: |
+  ⟦
+    𝐵-before,
+    𝜏-source ↦ ⟦
+      φ ↦ Φ.jeo.opcode.𝜏-sop,
+      𝜏-sclass ↦ 𝑒-sclass,
+      𝜏-smethod ↦ 𝑒-smethod,
+      𝐵-source-rest
+    ⟧,
+    𝐵-mid,
+    𝜏-cd ↦ ⟦
+      φ ↦ Φ.hone.cp-dropWhile,
+      state-acc ↦ 𝑒-state-acc,
+      body-acc ↦ 𝑒-body-acc,
+      skip-acc ↦ 𝑒-skip-acc,
+      undo-acc ↦ 𝑒-undo-acc,
+      captures ↦ 𝑒-captures,
+      class ↦ 𝑒-class,
+      bridge-input ↦ 𝑒-bridge-input,
+      bridge-output ↦ 𝑒-bridge-output,
+      accepted ↦ 𝑒-accepted,
+      returned ↦ 𝑒-returned,
+      static ↦ 𝑒-static,
+      target ↦ ⟦
+        handle ↦ 𝑒-target-handle,
+        class ↦ 𝑒-target-class,
+        method ↦ 𝑒-target-method,
+        signature ↦ 𝑒-target-signature,
+        is-interface ↦ 𝑒-target-is-interface
+      ⟧
+    ⟧,
+    𝐵-tail,
+    𝜏-terminal ↦ ⟦
+      φ ↦ Φ.hone.lambda,
+      𝐵-lambda-head,
+      stream ↦ ⟦
+        class ↦ 𝑒-lclass,
+        method ↦ 𝑒-lmethod,
+        signature ↦ 𝑒-lsig
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+result: |
+  ⟦
+    𝐵-before,
+    𝜏-source ↦ ⟦
+      φ ↦ Φ.jeo.opcode.𝜏-sop,
+      𝜏-sclass ↦ 𝑒-sclass,
+      𝜏-smethod ↦ 𝑒-smethod,
+      𝐵-source-rest
+    ⟧,
+    𝐵-mid,
+    𝜏-cd ↦ ⟦
+      φ ↦ Φ.hone.local-cp-dropWhile,
+      state-acc ↦ 𝑒-state-acc,
+      body-acc ↦ 𝑒-body-acc,
+      skip-acc ↦ 𝑒-skip-acc,
+      undo-acc ↦ 𝑒-undo-acc,
+      captures ↦ 𝑒-captures,
+      class ↦ 𝑒-class,
+      bridge-input ↦ 𝑒-bridge-input,
+      bridge-output ↦ 𝑒-bridge-output,
+      accepted ↦ 𝑒-accepted,
+      returned ↦ 𝑒-returned,
+      static ↦ 𝑒-static,
+      target ↦ ⟦
+        handle ↦ 𝑒-target-handle,
+        class ↦ 𝑒-target-class,
+        method ↦ 𝑒-target-method,
+        signature ↦ 𝑒-target-signature,
+        is-interface ↦ 𝑒-target-is-interface
+      ⟧
+    ⟧,
+    𝐵-tail,
+    𝜏-terminal ↦ ⟦
+      φ ↦ Φ.hone.lambda,
+      𝐵-lambda-head,
+      stream ↦ ⟦
+        class ↦ 𝑒-lclass,
+        method ↦ 𝑒-lmethod,
+        signature ↦ 𝑒-lsig
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+when:
+  and:
+    - matches:
+        - '^(collect|toList|toArray|count|sum|min|max|average|reduce|forEach|forEachOrdered|findFirst|findAny|anyMatch|allMatch|noneMatch|summaryStatistics)$'
+        - 𝑒-lmethod
+    - or:
+        - and:
+            - eq: [𝜏-sop, 'invokestatic']
+            - matches: ['^java/util/stream/(Stream|IntStream|LongStream|DoubleStream)$', 𝑒-sclass]
+            - matches: ['^(of|ofNullable|empty|iterate|generate|concat|range|rangeClosed)$', 𝑒-smethod]
+        - and:
+            - eq: [𝜏-sop, 'invokestatic']
+            - eq: [𝑒-sclass, '"java/util/Arrays"']
+            - eq: [𝑒-smethod, '"stream"']
+        - and:
+            - matches: ['^java/util/[A-Z][A-Za-z]*$', 𝑒-sclass]
+            - eq: [𝑒-smethod, '"stream"']
+        - and:
+            - matches: ['^java/lang/(String|CharSequence)$', 𝑒-sclass]
+            - matches: ['^(chars|codePoints|lines)$', 𝑒-smethod]

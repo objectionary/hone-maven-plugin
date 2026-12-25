@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The lambda-terminal half of the locality mark (#1438, restoring #993's guard
+# with the second repair #994 named): `111` lifts every zero-capture terminal
+# that takes a lambda — `forEach(x -> …)`, `anyMatch(…)`, `collect(…)`,
+# `reduce(…, …)` — into a `Φ.hone.lambda` whose `stream` binding names the
+# swallowed call, so `248`'s opcode-shaped terminal is blind to such chains and
+# a provably local fusion would be judged non-local and reverted by `250`.
+# RandomPipeline seed 117, the shape that made #994 revert the #993 guard, is
+# exactly this: `.distinct().filter(λ → throw).forEach(λ → …)`.
+#
+# Three bodies. The first ends in a `forEach` lambda over a locally built
+# stream, so its `skip` is provably local and earns the rename. The second ends
+# the same way but takes the stream as a PARAMETER — an `aload` and nothing
+# else in front of the pragma — so it could have been handed
+# `items.parallelStream()` and must NOT be renamed; its expectation is CLOSED
+# on the four bindings `220` emits, so a rename fails the pack. The third is
+# the negative control for the terminal list itself: a lambda pragma naming
+# `mapMulti` — an operator nobody lifts, still sitting bare in the body at 2xx
+# — is not a terminal and must leave the skip untouched.
+rules:
+  - src/main/resources/org/eolang/hone/rules/streams/2xx/249-local-chain-permits-stateful-lambda-terminal.phr
+input: |
+  ⟦
+    localm ↦ ⟦
+      i0 ↦ ⟦ φ ↦ Φ.jeo.opcode.invokestatic, v0 ↦ "java/util/stream/Stream", v1 ↦ "of", v2 ↦ "([Ljava/lang/Object;)Ljava/util/stream/Stream;", v3 ↦ Φ.false ⟧,
+      i1 ↦ ⟦ φ ↦ Φ.hone.skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 7 ⟧,
+      i2 ↦ ⟦
+        φ ↦ Φ.hone.lambda,
+        class ↦ "fusion/X",
+        method ↦ "lambda$main$0",
+        interface ↦ "()Ljava/util/function/Consumer;",
+        lambda-signature ↦ "(Ljava/lang/Integer;)V",
+        bridge-signature ↦ "(Ljava/lang/Integer;)V",
+        static ↦ "true",
+        opcode ↦ "",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "fusion/X",
+          method ↦ "lambda$main$0",
+          signature ↦ "(Ljava/lang/Integer;)V",
+          is-interface ↦ Φ.false
+        ⟧,
+        stream ↦ ⟦
+          class ↦ "java/util/stream/Stream",
+          method ↦ "forEach",
+          signature ↦ "(Ljava/util/function/Consumer;)V"
+        ⟧
+      ⟧,
+      ρ ↦ ∅
+    ⟧,
+    paramm ↦ ⟦
+      j0 ↦ ⟦ φ ↦ Φ.jeo.opcode.aload, v0 ↦ 0 ⟧,
+      j1 ↦ ⟦ φ ↦ Φ.hone.skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 5 ⟧,
+      j2 ↦ ⟦
+        φ ↦ Φ.hone.lambda,
+        class ↦ "fusion/X",
+        method ↦ "lambda$main$1",
+        interface ↦ "()Ljava/util/function/Consumer;",
+        lambda-signature ↦ "(Ljava/lang/Integer;)V",
+        bridge-signature ↦ "(Ljava/lang/Integer;)V",
+        static ↦ "true",
+        opcode ↦ "",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "fusion/X",
+          method ↦ "lambda$main$1",
+          signature ↦ "(Ljava/lang/Integer;)V",
+          is-interface ↦ Φ.false
+        ⟧,
+        stream ↦ ⟦
+          class ↦ "java/util/stream/Stream",
+          method ↦ "forEach",
+          signature ↦ "(Ljava/util/function/Consumer;)V"
+        ⟧
+      ⟧,
+      ρ ↦ ∅
+    ⟧,
+    controlm ↦ ⟦
+      k0 ↦ ⟦ φ ↦ Φ.jeo.opcode.invokestatic, v0 ↦ "java/util/stream/Stream", v1 ↦ "of", v2 ↦ "([Ljava/lang/Object;)Ljava/util/stream/Stream;", v3 ↦ Φ.false ⟧,
+      k1 ↦ ⟦ φ ↦ Φ.hone.skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 3 ⟧,
+      k2 ↦ ⟦
+        φ ↦ Φ.hone.lambda,
+        class ↦ "fusion/X",
+        method ↦ "lambda$main$2",
+        interface ↦ "()Ljava/util/function/BiConsumer;",
+        lambda-signature ↦ "(Ljava/lang/Object;Ljava/lang/Object;)V",
+        bridge-signature ↦ "(Ljava/lang/Object;Ljava/lang/Object;)V",
+        static ↦ "true",
+        opcode ↦ "",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "fusion/X",
+          method ↦ "lambda$main$2",
+          signature ↦ "(Ljava/lang/Object;Ljava/lang/Object;)V",
+          is-interface ↦ Φ.false
+        ⟧,
+        stream ↦ ⟦
+          class ↦ "java/util/stream/Stream",
+          method ↦ "mapMulti",
+          signature ↦ "(Ljava/util/function/BiConsumer;)Ljava/util/stream/Stream;"
+        ⟧
+      ⟧,
+      ρ ↦ ∅
+    ⟧,
+    ρ ↦ ∅
+  ⟧
+expected:
+  - ⟦ φ ↦ Φ.hone.local-skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 7 ⟧
+  - ⟦ φ ↦ Φ.hone.skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 5 ⟧
+  - ⟦ φ ↦ Φ.hone.skip, class ↦ "fusion/X", stream-class ↦ "java/util/stream/Stream", push ↦ 3 ⟧

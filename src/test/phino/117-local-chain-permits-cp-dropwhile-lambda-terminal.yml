@@ -1,0 +1,123 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The lambda-terminal twin of `117-local-chain-permits-cp-dropwhile` (#1438,
+# the second repair #994 named): a capturing dropWhile whose chain ends in a
+# terminal that carries a lambda — `collect(…)`, `forEach(λ)`, `anyMatch(λ)` —
+# has that terminal sitting in the body as a `Φ.hone.lambda` pragma, no
+# `invokeinterface` anywhere, so the opcode-shaped terminal of the plain twin
+# cannot see it and `117-unlocal-reverts-cp-dropwhile` would revert a provably
+# local chain. Here the terminal half of the precondition is spelled as the
+# lambda pragma instead, with `stream.method ↦ "collect"`.
+#
+# Two bodies. The first builds its own stream (`List.stream` is a recognised
+# source) and terminates it with a `collect` lambda, so its cp-dropWhile earns
+# the `local-` rename. The second takes the stream as a PARAMETER — an `aload`
+# and nothing else in front of the pragma — so it could have been handed
+# `items.parallelStream()` and must NOT be renamed; its expectation matches the
+# bare `Φ.hone.cp-dropWhile`, which a rename would make impossible and a
+# spurious extra binding would leave unmatched.
+rules:
+  - src/main/resources/org/eolang/hone/rules/streams/1xx/117-local-chain-permits-cp-dropwhile-lambda-terminal.phr
+input: |
+  ⟦
+    localm ↦ ⟦
+      i0 ↦ ⟦ φ ↦ Φ.jeo.opcode.invokeinterface, v0 ↦ "java/util/List", v1 ↦ "stream", v2 ↦ "()Ljava/util/stream/Stream;", v3 ↦ Φ.true ⟧,
+      i1 ↦ ⟦
+        φ ↦ Φ.hone.cp-dropWhile,
+        state-acc ↦ ⟦⟧,
+        body-acc ↦ ⟦⟧,
+        skip-acc ↦ ⟦⟧,
+        undo-acc ↦ ⟦⟧,
+        captures ↦ "Ljava/lang/String;",
+        class ↦ "dw/X",
+        bridge-input ↦ "Ljava/lang/Integer;",
+        bridge-output ↦ "Ljava/lang/Integer;",
+        accepted ↦ "Ljava/lang/Integer;",
+        returned ↦ "Ljava/lang/Integer;",
+        static ↦ "true",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "dw/X",
+          method ↦ "lambda$pipe$0",
+          signature ↦ "(Ljava/lang/String;Ljava/lang/Integer;)Z",
+          is-interface ↦ Φ.false
+        ⟧
+      ⟧,
+      i2 ↦ ⟦
+        φ ↦ Φ.hone.lambda,
+        class ↦ "dw/X",
+        method ↦ "lambda$main$0",
+        interface ↦ "()Ljava/util/function/BiConsumer;",
+        lambda-signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+        bridge-signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+        static ↦ "true",
+        opcode ↦ "",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "dw/X",
+          method ↦ "lambda$main$0",
+          signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+          is-interface ↦ Φ.false
+        ⟧,
+        stream ↦ ⟦
+          class ↦ "java/util/stream/Stream",
+          method ↦ "collect",
+          signature ↦ "(Ljava/util/function/Supplier;Ljava/util/function/BiConsumer;Ljava/util/function/BiConsumer;)V"
+        ⟧
+      ⟧,
+      ρ ↦ ∅
+    ⟧,
+    paramm ↦ ⟦
+      j0 ↦ ⟦ φ ↦ Φ.jeo.opcode.aload, v0 ↦ 0 ⟧,
+      j1 ↦ ⟦
+        φ ↦ Φ.hone.cp-dropWhile,
+        state-acc ↦ ⟦⟧,
+        body-acc ↦ ⟦⟧,
+        skip-acc ↦ ⟦⟧,
+        undo-acc ↦ ⟦⟧,
+        captures ↦ "Ljava/lang/String;",
+        class ↦ "dw/X",
+        bridge-input ↦ "Ljava/lang/Integer;",
+        bridge-output ↦ "Ljava/lang/Integer;",
+        accepted ↦ "Ljava/lang/Integer;",
+        returned ↦ "Ljava/lang/Integer;",
+        static ↦ "true",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "dw/X",
+          method ↦ "lambda$pipe$1",
+          signature ↦ "(Ljava/lang/String;Ljava/lang/Integer;)Z",
+          is-interface ↦ Φ.false
+        ⟧
+      ⟧,
+      j2 ↦ ⟦
+        φ ↦ Φ.hone.lambda,
+        class ↦ "dw/X",
+        method ↦ "lambda$main$1",
+        interface ↦ "()Ljava/util/function/BiConsumer;",
+        lambda-signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+        bridge-signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+        static ↦ "true",
+        opcode ↦ "",
+        target ↦ ⟦
+          handle ↦ 6,
+          class ↦ "dw/X",
+          method ↦ "lambda$main$1",
+          signature ↦ "(Ljava/util/List;Ljava/lang/Object;)V",
+          is-interface ↦ Φ.false
+        ⟧,
+        stream ↦ ⟦
+          class ↦ "java/util/stream/Stream",
+          method ↦ "collect",
+          signature ↦ "(Ljava/util/function/Supplier;Ljava/util/function/BiConsumer;Ljava/util/function/BiConsumer;)V"
+        ⟧
+      ⟧,
+      ρ ↦ ∅
+    ⟧,
+    ρ ↦ ∅
+  ⟧
+expected:
+  - ⟦ 𝐵-a, φ ↦ Φ.hone.local-cp-dropWhile, 𝐵-b ⟧
+  - ⟦ 𝐵-a, φ ↦ Φ.hone.cp-dropWhile, 𝐵-b ⟧

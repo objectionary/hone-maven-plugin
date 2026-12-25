@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# End-to-end proof that the `distill_502%d` mint of rule `502` cannot collide
+# with a method the class already declares (issue #1233). Phino seeds its
+# generator identically on every run (since 0.0.106) and avoids only the
+# names it minted itself, so a class owning a method named exactly like the
+# mint used to receive a duplicate method and die at class load with
+# `ClassFormatError: Duplicate method name`. The fix anchors the mint to the
+# class being optimized (`distill_502_<sanitized class name>_<mint>`), so the
+# synthesized method's name now depends on this class and can no longer
+# coincide with a hand-written `distill_5029480` (the draw of the first
+# `502` firing under the pinned phino 0.0.164 for this exact pipeline).
+#
+# The runtime line proves the pipeline still computes the same sum through
+# the fused chain, and "BUILD SUCCESS" proves jeo assembled a class without
+# a duplicate method name.
+java: |
+  package fusion;
+  import java.util.function.Function;
+  import java.util.function.Predicate;
+  import java.util.stream.Stream;
+  public class CDistillNameCollision {
+    static int kept() {
+      return Stream.of(1, 2, 3, 4, 5, 6)
+        .map(new W())
+        .filter(new Q())
+        .reduce(0, Integer::sum);
+    }
+    static void distill_5029480(java.util.List state, java.lang.Object item,
+        java.util.function.Consumer consumer) {
+      consumer.accept(item);
+    }
+    public static void main(String[] args) {
+      System.out.printf("The result is %d%n", kept());
+    }
+    static final class W implements Function<Integer, Integer> {
+      @Override
+      public Integer apply(final Integer x) {
+        return x * 2;
+      }
+    }
+    static final class Q implements Predicate<Integer> {
+      @Override
+      public boolean test(final Integer x) {
+        return x < 9;
+      }
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "The result is 20"

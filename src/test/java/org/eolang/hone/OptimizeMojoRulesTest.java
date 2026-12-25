@@ -228,8 +228,8 @@ final class OptimizeMojoRulesTest {
             .goals("build", "optimize")
             .configuration()
             .set("image", image)
-            .set("includes", "/target/classes/foo/Included*")
-            .set("excludes", "/target/classes/foo/Excluded*")
+            .set("includes", "foo/*")
+            .set("excludes", "foo/Excluded*")
             .set("grepIn", ".*");
         fea.exec("process-classes");
         MatcherAssert.assertThat(

@@ -237,16 +237,17 @@ final class RewriteScriptRemintTest {
                 "distill_501_Foo_8153"
             )
         );
+        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "the first taken mint must be retried past both occupied names",
-            RewriteScriptRemintTest.remint(doc),
+            log,
             Matchers.containsString(
                 "Re-minted taken target-method distill_501_Foo_8152 as distill_501_Foo_8154"
             )
         );
         MatcherAssert.assertThat(
             "the second taken mint starts at the same suffix and must not land on the name the first retry already chose",
-            RewriteScriptRemintTest.remint(doc),
+            log,
             Matchers.containsString(
                 "Re-minted taken target-method distill_501_Foo_8153 as distill_501_Foo_8155"
             )
@@ -420,15 +421,22 @@ final class RewriteScriptRemintTest {
                 "rewrite.sh does not define remint_taken_methods any more"
             );
         }
-        return new Jaxec(
-            "bash", "-c",
-            String.format(
-                "%s%nremint_taken_methods \"${DOC}\"",
-                finder.group()
-            )
-        ).withEnv("DOC", doc.toString())
-            .withCheck(false)
-            .execUnsafe();
+        final Path funcs = Files.createTempFile("remint-funcs", ".sh");
+        try {
+            Files.write(
+                funcs,
+                String.format(
+                    "%s%nremint_taken_methods \"${DOC}\"%n",
+                    finder.group()
+                ).getBytes(StandardCharsets.UTF_8)
+            );
+            return new Jaxec("bash", funcs.toString())
+                .withEnv("DOC", doc.toString())
+                .withCheck(false)
+                .execUnsafe();
+        } finally {
+            Files.deleteIfExists(funcs);
+        }
     }
 
     private static Path write(final Path temp, final String content)

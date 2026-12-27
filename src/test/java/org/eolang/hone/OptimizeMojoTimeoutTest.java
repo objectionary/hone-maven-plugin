@@ -119,7 +119,7 @@ final class OptimizeMojoTimeoutTest {
                 String.join(
                     String.format("%n"),
                     "set -e",
-                    "export PATH=%1$s:${PATH} TARGET=%1$s HONE_RULES=%2$s",
+                    "export PATH=%1$s:${PATH} TARGET=%1$s HONE_RULES=\"%2$s\"",
                     "export HONE_MAX_CYCLES=1 HONE_MAX_DEPTH=1 HONE_SMALL_STEPS=false",
                     "export HONE_STATISTICS=true HONE_VERBOSE=false HONE_DEBUG=false",
                     "export HONE_TIMEOUT=1 HONE_KILL_GRACE=1",

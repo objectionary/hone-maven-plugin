@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The 501 twin of the 502 final-name fixture (the review on #1445): the
+# class-anchored spelling `distill_501_<sanitized class name>_<mint>` of the
+# map+filter fusion is as predictable as the bare mint was, so both mints
+# this very pipeline draws under the pinned phino 0.0.164 (0918 for the
+# Object::toString chain and 7039 for the String.repeat chain) are reserved
+# here as hand-written methods of the same class. Before the re-mint pass of
+# `rewrite.sh` this died at class load with `ClassFormatError: Duplicate
+# method name "distill_501_mapretypefilter_X_0918"`; the pass retries every
+# taken `target-method` after the rules mint it and before rules 511/512
+# materialize it, moving only the four-digit suffix, and the log lines below
+# pin the fresh spellings it drew. The opcode counts are the ones
+# map-retype-filter.yml pins for the same pipelines: each map+filter pair
+# still collapses into one Stream.mapMulti (4 -> 2 invokedynamic), now
+# through the fresh methods.
+java: |
+  package mapretypefilter;
+  import java.util.stream.Stream;
+  public class X {
+    public static void main(String[] a) {
+      long words = Stream.of(5L, 3L, 6L)
+        .map(Object::toString)
+        .filter(s -> !s.isEmpty())
+        .count();
+      long longer = Stream.of(1, 2, 3)
+        .map(n -> "x".repeat(n))
+        .filter(s -> s.length() > 1)
+        .count();
+      System.out.printf("The result is %d/%d\n", words, longer);
+    }
+    static void distill_501_mapretypefilter_X_0918(java.lang.Long item,
+        java.util.function.Consumer consumer) {
+      consumer.accept(item);
+    }
+    static void distill_501_mapretypefilter_X_7039(java.lang.Integer item,
+        java.util.function.Consumer consumer) {
+      consumer.accept(item);
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "Re-minted taken target-method distill_501_mapretypefilter_X_0918 as distill_501_mapretypefilter_X_0919"
+  - "Re-minted taken target-method distill_501_mapretypefilter_X_7039 as distill_501_mapretypefilter_X_7040"
+  - "The result is 3/2"
+before:
+  invokedynamic: 4
+after:
+  invokedynamic: 2

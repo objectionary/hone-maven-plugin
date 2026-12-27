@@ -48,7 +48,7 @@ remember_assembled() {
 }
 
 RP=""
-if command -v realpath >/dev/null 2>&1 && realpath --version >/dev/null 2>&1 && realpath --version 2>&1 | head -1 | grep -q 'GNU coreutils'; then
+if command -v realpath >/dev/null 2>&1 && realpath --version >/dev/null 2>&1 && grep -q 'GNU coreutils' <<< "$(realpath --version 2>&1 | head -1)"; then
   RP="realpath"
 elif command -v grealpath >/dev/null 2>&1 && grealpath --version >/dev/null 2>&1; then
   RP="grealpath"
@@ -92,8 +92,8 @@ function now {
 
 wanted=''
 for candidate in en_US.UTF-8 C.UTF-8; do
-  if locale -a 2>/dev/null | tr -d '-' | tr '[:upper:]' '[:lower:]' \
-    | grep -qx "$(echo "${candidate}" | tr -d '-' | tr '[:upper:]' '[:lower:]')"; then
+  if grep -qx "$(echo "${candidate}" | tr -d '-' | tr '[:upper:]' '[:lower:]')" \
+    < <(locale -a 2>/dev/null | tr -d '-' | tr '[:upper:]' '[:lower:]'); then
     wanted=${candidate}
     break
   fi
@@ -294,7 +294,7 @@ if streams_selected; then
     fi
   done < <(find -H "${TARGET}/${CLASSES}" -type f -name '*.class' -print)
   if [ "${#outdated[@]}" -gt 0 ]; then
-    if printf '%s\n' "${outdated[@]}" | grep -q ','; then
+    if grep -q ',' < <(printf '%s\n' "${outdated[@]}"); then
       # A comma cannot survive the comma-separated exclude list, and no glob
       # matches it without also matching a sibling, so the suitable classes
       # are staged under a comma-free directory instead (see #1347):

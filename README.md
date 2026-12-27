@@ -10,7 +10,8 @@
 
 This [Maven] plugin _may_ optimize your [Bytecode][bytecode] after compilation,
   to make it work faster.
-Just add this to your `pom.xml` file (you must have [Docker] installed too):
+Just add this to your `pom.xml` file
+(you must have Java 21+ and [Docker] installed too):
 
 ```xml
 <project>
@@ -20,7 +21,7 @@ Just add this to your `pom.xml` file (you must have [Docker] installed too):
       <plugin>
         <groupId>org.eolang</groupId>
         <artifactId>hone-maven-plugin</artifactId>
-        <version>0.32.0</version>
+        <version>0.33.0</version>
         <executions>
           <execution>
             <goals>
@@ -782,8 +783,8 @@ task hone(type: Exec, dependsOn: compileJava) {
       "-Dhone.target=${buildDir}",
       "-Dhone.classes=${buildDir.toPath().relativize(sourceSets.main.output.classesDirs.singleFile.toPath())}",
       '-Dhone.rules=streams/*',
-      'org.eolang:hone-maven-plugin:0.32.0:build',
-      'org.eolang:hone-maven-plugin:0.32.0:optimize'
+      'org.eolang:hone-maven-plugin:0.33.0:build',
+      'org.eolang:hone-maven-plugin:0.33.0:optimize'
 }
 compileJava.finalizedBy hone
 classes.dependsOn hone
@@ -812,17 +813,17 @@ from [JNA](https://github.com/java-native-access/jna):
 ```text
 Input: com/sun/jna/Pointer.class
 Size of .class: 22Kb (22Kb bytes)
-Size of .xmir after disassemble: 2Mb (2Mb bytes, 52996 lines)
-Size of .phi: 584Kb (584Kb bytes, 15058 lines)
-Size of .xmir after unphi: 2Mb (2Mb bytes, 52996 lines)
-Optimization time: 6s (6414 ms)
+Size of .xmir after disassemble: 2Mb (2Mb bytes, 53089 lines)
+Size of .phi: 572Kb (572Kb bytes, 15045 lines)
+Size of .xmir after unphi: 2Mb (2Mb bytes, 53089 lines)
+Optimization time: 6s (6383 ms)
 
-jeo-maven-plugin:disassemble  3.631  64.23%
-phino:rewrite                 2.022  35.77%
+jeo-maven-plugin:disassemble  3.581  69.09%
+phino:rewrite                 1.602  30.91%
 ```
 
 The results were calculated in [this GHA job][benchmark-gha]
-on 2026-12-03 at 17:23,
+on 2026-12-27 at 10:59,
 on Linux with 4 CPUs.
 <!-- benchmark_end -->
 
@@ -876,7 +877,7 @@ before sending us your pull request please run full Maven build:
 mvn clean install -Pqulice
 ```
 
-You will need [Maven 3.3+](https://maven.apache.org), Java 11+,
+You will need [Maven 3.3+](https://maven.apache.org), Java 21+,
 and [Docker](https://docs.docker.com/engine/install/) installed.
 
 The versions of [EO] and
@@ -884,7 +885,7 @@ The versions of [EO] and
 that we use, are defined in the `pom.xml` file.
 
 [EO]: https://github.com/objectionary/eo
-[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/47156627325
+[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/52096295788
 [coverage-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/44324851701
 [bytecode]: https://en.wikipedia.org/wiki/Java_bytecode
 [guidelines]: https://www.yegor256.com/2014/04/15/github-guidelines.html

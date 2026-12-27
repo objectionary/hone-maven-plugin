@@ -123,9 +123,10 @@ final class OptimizeMojoYamlPackTest {
             input,
             String.format("%s%n", raw).getBytes(StandardCharsets.UTF_8)
         );
-        final List<String> cmd = new ArrayList<>(rules.size() + 6);
+        final List<String> cmd = new ArrayList<>(rules.size() + 7);
         cmd.add("phino");
         cmd.add("rewrite");
+        cmd.add("--preserve-order");
         cmd.add("--sweet");
         cmd.add("--max-cycles");
         cmd.add("1");
@@ -155,7 +156,7 @@ final class OptimizeMojoYamlPackTest {
         Files.write(output, rewrite.stdout().getBytes(StandardCharsets.UTF_8));
         for (final String pattern : expected) {
             final Result match = new Jaxec(
-                "phino", "match", "--pattern", pattern, output.toString()
+                "phino", "match", "--preserve-order", "--pattern", pattern, output.toString()
             ).withCheck(false).execUnsafe();
             MatcherAssert.assertThat(
                 String.format(

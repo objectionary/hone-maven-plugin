@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# Drops the primitive map `221-unbox-user-box-to-map` leaves when it cancels a
+# synthetic wrapper unbox against a user `boxed()` and the next unbox (the
+# user's `mapToX`) consumes the same wrapper. The map is just the synthetic
+# `Wrapper.xValue()` copied from the first unbox; the platform round-trip
+# `unbox -> box(user)` is an identity on the wrapper, so leaving the trailing
+# unbox directly on the object stream preserves the value and its type. Keeping
+# the map made the object stream primitive before a trailing unbox that still
+# accepts the wrapper, producing `Stream.mapMultiToX` followed by
+# `Stream.mapToX` on the resulting primitive stream (#1224).
+#
+# Only the same-wrapper case is removed. A user `mapToX` lifted into the first
+# unbox leaves a different wrapper or a lambda target and is left alone.
+name: drop-wrapper-unbox-map
+pattern: |
+  ⟦
+    𝐵-before,
+    𝜏-map ↦ ⟦
+      φ ↦ Φ.hone.map,
+      opcode ↦ "invokevirtual",
+      class ↦ 𝑒-class,
+      bridge-input ↦ 𝑒-bridge-input,
+      bridge-output ↦ 𝑒-bridge-output,
+      accepted ↦ 𝑒-accepted,
+      returned ↦ 𝑒-returned,
+      static ↦ 𝑒-static,
+      target ↦ ⟦
+        handle ↦ 𝑒-handle,
+        class ↦ 𝑒-target-class,
+        method ↦ 𝑒-method,
+        signature ↦ 𝑒-signature,
+        is-interface ↦ 𝑒-is-interface
+      ⟧
+    ⟧,
+    𝜏-unbox ↦ ⟦
+      φ ↦ Φ.hone.unbox,
+      opcode ↦ 𝑒-u-opcode,
+      class ↦ 𝑒-u-class,
+      bridge-signature ↦ 𝑒-u-bridge,
+      static ↦ 𝑒-u-static,
+      target ↦ ⟦
+        handle ↦ 𝑒-u-handle,
+        class ↦ 𝑒-u-target-class,
+        method ↦ 𝑒-u-method,
+        signature ↦ 𝑒-u-signature,
+        is-interface ↦ 𝑒-u-is-interface
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+result: |
+  ⟦
+    𝐵-before,
+    𝜏-unbox ↦ ⟦
+      φ ↦ Φ.hone.unbox,
+      opcode ↦ 𝑒-u-opcode,
+      class ↦ 𝑒-u-class,
+      bridge-signature ↦ 𝑒-u-bridge,
+      static ↦ 𝑒-u-static,
+      target ↦ ⟦
+        handle ↦ 𝑒-u-handle,
+        class ↦ 𝑒-u-target-class,
+        method ↦ 𝑒-u-method,
+        signature ↦ 𝑒-u-signature,
+        is-interface ↦ 𝑒-u-is-interface
+      ⟧
+    ⟧,
+    𝐵-after
+  ⟧
+when:
+  and:
+    - matches: ['^[BCDFIJSZ]$', 𝑒-bridge-output]
+    - matches: ['^[BCDFIJSZ]$', 𝑒-returned]
+    - matches: ['^\(\)[BCDFIJSZ]$', 𝑒-signature]
+    - matches: ['^(byte|char|double|float|int|long|short|boolean)Value$', 𝑒-method]
+    - or:
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Byte"']
+            - matches: ['^\(Ljava/lang/Byte;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Character"']
+            - matches: ['^\(Ljava/lang/Character;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Double"']
+            - matches: ['^\(Ljava/lang/Double;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Float"']
+            - matches: ['^\(Ljava/lang/Float;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Integer"']
+            - matches: ['^\(Ljava/lang/Integer;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Long"']
+            - matches: ['^\(Ljava/lang/Long;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Short"']
+            - matches: ['^\(Ljava/lang/Short;\)[BCDFIJSZ]$', 𝑒-u-bridge]
+        - and:
+            - eq: [𝑒-target-class, '"java/lang/Boolean"']
+            - matches: ['^\(Ljava/lang/Boolean;\)[BCDFIJSZ]$', 𝑒-u-bridge]

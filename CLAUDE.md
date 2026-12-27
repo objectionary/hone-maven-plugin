@@ -76,7 +76,7 @@ rule, how to test, and what to avoid*.
 Run a single rule by hand without Maven:
 
 ```bash
-phino rewrite --max-cycles 1 --max-depth 500 --sweet \
+phino rewrite --max-cycles 1 --max-depth 500 --preserve-order --sweet \
   --rule src/main/resources/org/eolang/hone/rules/streams/4xx/401-fuse.phr \
   /tmp/Foo.phi
 ```
@@ -147,12 +147,10 @@ you add to the grammar, keep the printed lines a function of the seed alone —
 floating-point reduction closes the pipeline, because a class that prints
 differently on two sequential runs is not an oracle, it is a flake.
 
-A handful of shapes are quarantined in `RandomPipeline.quarantined()`, each
-named by the issue that owns it: a walk that reaches one is re-rolled from a
-derived seed, so the suite stays a net for regressions instead of a standing
-failure. Delete a clause the day its issue closes and the walk widens again —
-`reachesEveryProductionOfTheGrammar` proves no clause has narrowed the grammar
-to the point where a production has become unreachable.
+`RandomPipelineOptimizationTest#reachesEveryProductionOfTheGrammar` samples
+2000 deterministic seeds and fails when a production in `Grammar` never
+appears. This catches guards or filters in `RandomPipeline` that make a
+production unreachable.
 
 ## Tools to keep on hand
 

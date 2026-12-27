@@ -2,14 +2,11 @@
 # SPDX-License-Identifier: MIT
 ---
 # yamllint disable rule:line-length
-# Normalises an own-line `.skip(n)`. When `.skip(n)` is written on its own
-# source line, javac emits the count-push, then a label (the line-number
-# anchor for that line), then the `invokeinterface
-# java/util/stream/Stream.skip` — so the push and the call are NOT adjacent
-# and 220 cannot see them as a pair. 151 has already dropped the line-number,
-# leaving `push, label, call`; this rule drops that one label so the push sits
-# immediately before the call, both for 220 to recognise the skip and for
-# 401-fuse to treat the resulting distill as adjacent to its neighbours.
+# Remove a bare label between the count push and skip(J). In streams/*,
+# 102 already removes a label paired with its line-number before skip.
+# A bare label has no such pair, so 102 leaves it in place. The same shape
+# reaches this rule when 102 is excluded and 151 drops the line-number.
+# The push and call must be adjacent for 212 and 220 to recognise the skip.
 #
 # Removing a label is unsafe in general — a try-catch boundary or a
 # local-variable-table scope may reference it by name, and those tables live

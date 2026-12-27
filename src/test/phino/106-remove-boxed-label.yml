@@ -2,12 +2,8 @@
 # SPDX-License-Identifier: MIT
 ---
 # yamllint disable rule:line-length
-# javac -g wedges a line-number-anchor label before a `.boxed()` written on its
-# own source line. 102 only strips that anchor for a `Stream` op; boxed is an
-# invokeinterface on LongStream (here), so 102 leaves it and it wedges between
-# the mapToLong and the boxed. This rule drops the dead label and its
-# line-number, leaving the two stream calls adjacent so 205/206 recognise an
-# adjacent unbox/box pair for 209 to fold.
+# Select the boxed-only fallback without 102. It must leave mapToLong
+# adjacent to boxed() so 209 can fold the round-trip.
 rules:
   - src/main/resources/org/eolang/hone/rules/streams/1xx/106-remove-boxed-label.phr
 input: |

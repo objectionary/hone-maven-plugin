@@ -139,7 +139,7 @@ function remint_taken_methods {
   rm -f "${logf}"
   # Atomic, like every other write of this script: a failed pass must leave
   # the document it was given intact (see #837).
-  awk -v logfile="${logf}" '
+  if ! awk -v logfile="${logf}" '
     { lines[NR] = $0 }
     END {
       n = NR
@@ -254,7 +254,7 @@ function remint_taken_methods {
         print lines[i]
       }
     }
-  ' "${doc}" > "${tmp}" && [ -s "${tmp}" ] && mv -f "${tmp}" "${doc}" || {
+  ' "${doc}" > "${tmp}" || ! [ -s "${tmp}" ] || ! mv -f "${tmp}" "${doc}"; then
     rm -f "${tmp}"
     if [ -s "${logf}" ]; then
       cat "${logf}" >&2
@@ -262,7 +262,7 @@ function remint_taken_methods {
     rm -f "${logf}"
     echo "Re-minting taken target-methods in ${doc} failed" >&2
     return 1
-  }
+  fi
   if [ -s "${logf}" ]; then
     cat "${logf}"
   fi

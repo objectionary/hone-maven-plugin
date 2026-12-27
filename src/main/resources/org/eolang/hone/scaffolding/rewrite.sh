@@ -125,7 +125,11 @@ function remint_taken_methods {
   # `target-method` binding whose value is already taken is rewritten to the
   # same fresh candidate, drawn in the style the rules generate (only the
   # trailing four-digit suffix of the mint moves, retried until free against
-  # the method names the document declares and the other mints of the run).
+  # the method names the document declares, the other mints of the run, and
+  # the replacements already chosen by the earlier retries of the same pass).
+  # When no candidate is free at all, the pass fails without replacing the
+  # document: a class may declare every name of the suffix namespace, and
+  # materializing a taken value would recreate the duplicate method anyway.
   # The bindings of one firing share one value and are rewritten together, so
   # rules 511/512 materialize the fresh name and rules 601/701 reference it
   # in the invokedynamic call site without any further bookkeeping.
@@ -221,10 +225,19 @@ function remint_taken_methods {
           }
         }
         if (chosen == "") {
-          print "no free mint candidate for " name ", left as is" >> logfile
-          continue
+          # Every candidate in the suffix namespace is already declared by
+          # the class or minted by the rules (or picked as a replacement
+          # above), so no collision-free name exists; leaving the taken
+          # value in place would let the materializers create a duplicate
+          # method, so the pass refuses and the document is not replaced.
+          print "no free mint candidate for " name " in the four-digit suffix namespace of " prefix ", refusing to re-mint" >> logfile
+          exit 1
         }
         freshmap[name] = chosen
+        # Reserve the replacement at once: the retry of the next taken mint
+        # starts from the same suffix and would otherwise converge on the
+        # very same name, since freshmap is keyed by the original name.
+        seen[chosen] = 1
         print "Re-minted taken target-method " name " as " chosen >> logfile
       }
       for (i = 1; i <= n; i++) {
@@ -242,7 +255,11 @@ function remint_taken_methods {
       }
     }
   ' "${doc}" > "${tmp}" && [ -s "${tmp}" ] && mv -f "${tmp}" "${doc}" || {
-    rm -f "${tmp}" "${logf}"
+    rm -f "${tmp}"
+    if [ -s "${logf}" ]; then
+      cat "${logf}" >&2
+    fi
+    rm -f "${logf}"
     echo "Re-minting taken target-methods in ${doc} failed" >&2
     return 1
   }
@@ -572,8 +589,13 @@ function rewrite_with_timeout {
     sec=$(perl -E "say int($(now) - ${start})")
     echo "Timeout in ${idx} $(basename "${xi}") ($(du -sh "${xi}" | cut -f1)) after ${sec} seconds"
     # The killed worker had no chance to remove the temp file of its
-    # atomic_write, so it is swept here (see #1038).
-    rm -f "${phi}".tmp.* "${pho}".tmp.* "${xo}".tmp.*
+    # atomic_write, so it is swept here (see #1038). The same goes for the
+    # intermediates of the split walk and of the re-mint pass: a worker
+    # killed inside the first half leaves the ".pre" document (with the
+    # temp file of its own atomic_write) and the scratch files the pass
+    # writes next to it, and a worker killed inside the pass in small
+    # steps leaves its ".remint" scratch next to the output (see #1233).
+    rm -f "${phi}".tmp.* "${pho}".tmp.* "${pho}".pre* "${pho}".remint.* "${xo}".tmp.*
     # The stamp of an earlier run would let a later run take the copied
     # input for a finished rewrite and skip it (see #1210).
     rm -f "${xo}.stamp"

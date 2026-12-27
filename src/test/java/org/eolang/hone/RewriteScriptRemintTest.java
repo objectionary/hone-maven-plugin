@@ -7,11 +7,14 @@ package org.eolang.hone;
 import com.yegor256.Jaxec;
 import com.yegor256.Mktmp;
 import com.yegor256.MktmpResolver;
+import com.yegor256.Result;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -26,17 +29,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
  * @since 0.42.0
  */
 @ExtendWith(MktmpResolver.class)
-@SuppressWarnings("JTCOP.RuleEveryTestHasProductionClass")
+@SuppressWarnings({
+    "JTCOP.RuleEveryTestHasProductionClass",
+    "PMD.UnitTestContainsTooManyAsserts"
+})
 final class RewriteScriptRemintTest {
 
     @Test
-    @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
     void remintsATakenMintWithAllOfItsBindings(@Mktmp final Path temp)
         throws IOException {
         final Path doc = RewriteScriptRemintTest.write(
             temp,
             String.join(
-                "\n",
+                String.format("%n"),
                 "⟦",
                 "  j$Foo ↦ ⟦",
                 "    φ ↦ Φ.jeo.class,",
@@ -73,10 +78,9 @@ final class RewriteScriptRemintTest {
                 ""
             )
         );
-        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "the taken mint must be retried with the very next free suffix",
-            log,
+            RewriteScriptRemintTest.remint(doc),
             Matchers.containsString(
                 "Re-minted taken target-method distill_501_Foo_8152 as distill_501_Foo_8153"
             )
@@ -89,7 +93,10 @@ final class RewriteScriptRemintTest {
         );
         MatcherAssert.assertThat(
             "the fresh name must appear once per binding, so twice here",
-            after.split("target-method ↦ \"distill_501_Foo_8153\"", -1).length - 1,
+            RewriteScriptRemintTest.occurrences(
+                after,
+                "target-method ↦ \"distill_501_Foo_8153\""
+            ),
             Matchers.is(2)
         );
         MatcherAssert.assertThat(
@@ -106,17 +113,18 @@ final class RewriteScriptRemintTest {
 
     @Test
     void retriesPastTakenCandidates(@Mktmp final Path temp) throws IOException {
-        final Path doc = RewriteScriptRemintTest.write(
-            temp,
-            RewriteScriptRemintTest.fixtureWithMethods(
-                "distill_501_Foo_8152",
-                "distill_501_Foo_8153"
-            )
-        );
-        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "a candidate the class also owns must not be taken either",
-            log,
+            RewriteScriptRemintTest.remint(
+                RewriteScriptRemintTest.write(
+                    temp,
+                    RewriteScriptRemintTest.fixture(
+                        "distill_501_Foo_8152",
+                        "distill_501_Foo_8152",
+                        "distill_501_Foo_8153"
+                    )
+                )
+            ),
             Matchers.containsString(
                 "Re-minted taken target-method distill_501_Foo_8152 as distill_501_Foo_8154"
             )
@@ -127,13 +135,12 @@ final class RewriteScriptRemintTest {
     void leavesAnUntakenMintAlone(@Mktmp final Path temp) throws IOException {
         final Path doc = RewriteScriptRemintTest.write(
             temp,
-            RewriteScriptRemintTest.fixtureWithMethods("run")
+            RewriteScriptRemintTest.fixture("distill_501_Foo_8152", "run")
         );
         final String before = Files.readString(doc, StandardCharsets.UTF_8);
-        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "an untaken mint must not be touched, so nothing is logged",
-            log,
+            RewriteScriptRemintTest.remint(doc),
             Matchers.emptyString()
         );
         MatcherAssert.assertThat(
@@ -148,7 +155,7 @@ final class RewriteScriptRemintTest {
         final Path doc = RewriteScriptRemintTest.write(
             temp,
             String.join(
-                "\n",
+                String.format("%n"),
                 "⟦",
                 "  j$Foo ↦ ⟦",
                 "    φ ↦ Φ.jeo.class,",
@@ -183,10 +190,9 @@ final class RewriteScriptRemintTest {
                 ""
             )
         );
-        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "a field or an inner-class record sharing the name is legal bytecode, so the mint stays",
-            log,
+            RewriteScriptRemintTest.remint(doc),
             Matchers.emptyString()
         );
         MatcherAssert.assertThat(
@@ -200,12 +206,14 @@ final class RewriteScriptRemintTest {
     void keepsAMintWithoutSuffixUntouched(@Mktmp final Path temp) throws IOException {
         final Path doc = RewriteScriptRemintTest.write(
             temp,
-            RewriteScriptRemintTest.fixture("distill_501_method", "distill_501_method")
+            RewriteScriptRemintTest.fixture(
+                "distill_501_method",
+                "distill_501_method"
+            )
         );
-        final String log = RewriteScriptRemintTest.remint(doc);
         MatcherAssert.assertThat(
             "the log must say the value was left as is",
-            log,
+            RewriteScriptRemintTest.remint(doc),
             Matchers.containsString(
                 "does not carry a mint suffix, left as is"
             )
@@ -217,35 +225,94 @@ final class RewriteScriptRemintTest {
         );
     }
 
-    /**
-     * A class that declares the given method names and carries one minted
-     * {@code target-method} of <code>distill_501_Foo_8152</code> in its body.
-     *
-     * @param names Method names the class declares
-     * @return The phi document
-     */
-    private static String fixtureWithMethods(final String... names) {
-        return RewriteScriptRemintTest.fixture("distill_501_Foo_8152", names);
+    @Test
+    void givesConvergingMintsDistinctReplacements(@Mktmp final Path temp)
+        throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            RewriteScriptRemintTest.fixtureWithTwoMints(
+                "distill_501_Foo_8152",
+                "distill_501_Foo_8153",
+                "distill_501_Foo_8152",
+                "distill_501_Foo_8153"
+            )
+        );
+        MatcherAssert.assertThat(
+            "the first taken mint must be retried past both occupied names",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.containsString(
+                "Re-minted taken target-method distill_501_Foo_8152 as distill_501_Foo_8154"
+            )
+        );
+        MatcherAssert.assertThat(
+            "the second taken mint starts at the same suffix and must not land on the name the first retry already chose",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.containsString(
+                "Re-minted taken target-method distill_501_Foo_8153 as distill_501_Foo_8155"
+            )
+        );
+        final String after = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "the replacement of the first mint must appear exactly once",
+            RewriteScriptRemintTest.occurrences(
+                after,
+                "target-method ↦ \"distill_501_Foo_8154\""
+            ),
+            Matchers.is(1)
+        );
+        MatcherAssert.assertThat(
+            "two materialized lambdas with one descriptor would recreate the duplicate-method failure of #1233, so the second replacement must take the next free suffix",
+            RewriteScriptRemintTest.occurrences(
+                after,
+                "target-method ↦ \"distill_501_Foo_8155\""
+            ),
+            Matchers.is(1)
+        );
     }
 
-    /**
-     * A class that declares the given method names and carries one minted
-     * {@code target-method} of the given value in its body.
-     *
-     * @param mint The minted name in the target-method binding
-     * @param names Method names the class declares
-     * @return The phi document
-     */
+    @Test
+    void failsWithoutReplacingTheDocumentWhenTheSuffixSpaceIsTaken(
+        @Mktmp final Path temp
+    ) throws IOException {
+        final String[] names = new String[10_000];
+        for (int pos = 0; pos < names.length; ++pos) {
+            names[pos] = String.format("distill_501_Foo_%04d", pos);
+        }
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            RewriteScriptRemintTest.fixture("distill_501_Foo_8152", names)
+        );
+        final String before = Files.readString(doc, StandardCharsets.UTF_8);
+        final Result result = RewriteScriptRemintTest.remintResult(doc);
+        MatcherAssert.assertThat(
+            "a class may declare every name of the suffix namespace, and leaving the taken value in place would let the materializers create a duplicate method, so the pass must fail",
+            result.code(),
+            Matchers.not(Matchers.equalTo(0))
+        );
+        MatcherAssert.assertThat(
+            "the failure must say which value it refused to re-mint",
+            result.stdout() + result.stderr(),
+            Matchers.containsString(
+                "no free mint candidate for distill_501_Foo_8152 in the four-digit suffix namespace of distill_501_Foo_, refusing to re-mint"
+            )
+        );
+        MatcherAssert.assertThat(
+            "a failed pass must leave the document it was given intact",
+            Files.readString(doc, StandardCharsets.UTF_8),
+            Matchers.is(before)
+        );
+    }
+
     private static String fixture(final String mint, final String... names) {
-        final StringBuilder methods = new StringBuilder(0);
+        final StringBuilder methods = new StringBuilder();
         for (final String name : names) {
             methods.append(
                 String.join(
-                    "\n",
-                    "    jm$" + name + " ↦ ⟦",
+                    String.format("%n"),
+                    String.format("    jm$%s ↦ ⟦", name),
                     "      φ ↦ Φ.jeo.method,",
                     "      modifiers ↦ ⟦ φ ↦ Φ.jeo.modifiers, static ↦ Φ.true ⟧,",
-                    "      name ↦ \"" + name + "\",",
+                    String.format("      name ↦ \"%s\",", name),
                     "      descriptor ↦ \"(JLjava/util/function/LongConsumer;)V\",",
                     "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
                     "    ⟧,"
@@ -253,7 +320,7 @@ final class RewriteScriptRemintTest {
             ).append('\n');
         }
         return String.join(
-            "\n",
+            String.format("%n"),
             "⟦",
             "  j$Foo ↦ ⟦",
             "    φ ↦ Φ.jeo.class,",
@@ -268,7 +335,7 @@ final class RewriteScriptRemintTest {
             "        φ ↦ Φ.jeo.seq.of0,",
             "        target ↦ ⟦",
             "          φ ↦ Φ.hone.mapMulti,",
-            "          target-method ↦ \"" + mint + "\",",
+            String.format("          target-method ↦ \"%s\",", mint),
             "          captured ↦ \"\"",
             "        ⟧",
             "      ⟧",
@@ -280,48 +347,98 @@ final class RewriteScriptRemintTest {
         );
     }
 
-    /**
-     * Runs the {@code remint_taken_methods} function of {@code rewrite.sh}
-     * over the given document, in place.
-     *
-     * @param doc The phi document to re-mint
-     * @return What the function logged to stdout
-     * @throws IOException If the script cannot be read
-     */
+    private static String fixtureWithTwoMints(
+        final String first,
+        final String second,
+        final String... names
+    ) {
+        final StringBuilder methods = new StringBuilder();
+        for (final String name : names) {
+            methods.append(
+                String.join(
+                    String.format("%n"),
+                    String.format("    jm$%s ↦ ⟦", name),
+                    "      φ ↦ Φ.jeo.method,",
+                    "      modifiers ↦ ⟦ φ ↦ Φ.jeo.modifiers, static ↦ Φ.true ⟧,",
+                    String.format("      name ↦ \"%s\",", name),
+                    "      descriptor ↦ \"(JLjava/util/function/LongConsumer;)V\",",
+                    "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
+                    "    ⟧,"
+                )
+            ).append('\n');
+        }
+        return String.join(
+            String.format("%n"),
+            "⟦",
+            "  j$Foo ↦ ⟦",
+            "    φ ↦ Φ.jeo.class,",
+            "    name ↦ \"Foo\",",
+            methods.toString(),
+            "    jm$run ↦ ⟦",
+            "      φ ↦ Φ.jeo.method,",
+            "      modifiers ↦ ⟦ φ ↦ Φ.jeo.modifiers, static ↦ Φ.true ⟧,",
+            "      name ↦ \"run\",",
+            "      descriptor ↦ \"()J\",",
+            "      body ↦ ⟦",
+            "        φ ↦ Φ.jeo.seq.of0,",
+            "        target ↦ ⟦",
+            "          φ ↦ Φ.hone.mapMulti,",
+            String.format("          target-method ↦ \"%s\",", first),
+            "          captured ↦ \"\"",
+            "        ⟧,",
+            "        lambda ↦ ⟦",
+            "          φ ↦ Φ.hone.distill-lambda,",
+            String.format("          target-method ↦ \"%s\",", second),
+            "          body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
+            "        ⟧",
+            "      ⟧",
+            "    ⟧",
+            "  ⟧,",
+            "  λ ⤍ Package",
+            "⟧",
+            ""
+        );
+    }
+
     private static String remint(final Path doc) throws IOException {
-        final String text = Files.readString(
-            Paths.get("src/main/resources/org/eolang/hone/scaffolding/rewrite.sh"),
-            StandardCharsets.UTF_8
-        ).replace("\r\n", "\n");
-        final int start = text.indexOf("function remint_taken_methods {");
-        if (start < 0) {
+        return RewriteScriptRemintTest.remintResult(doc).stdout();
+    }
+
+    private static Result remintResult(final Path doc) throws IOException {
+        final Pattern function = Pattern.compile(
+            "function remint_taken_methods \\{.*?\\n}",
+            Pattern.DOTALL
+        );
+        final Matcher finder = function.matcher(
+            Files.readString(
+                Paths.get("src/main/resources/org/eolang/hone/scaffolding/rewrite.sh"),
+                StandardCharsets.UTF_8
+            ).replace(String.valueOf('\r'), "")
+        );
+        if (!finder.find()) {
             throw new IllegalStateException(
                 "rewrite.sh does not define remint_taken_methods any more"
             );
         }
-        final int end = text.indexOf("\n}\n", start) + 3;
-        final String funcs = text.substring(start, end);
         return new Jaxec(
             "bash", "-c",
-            String.format("%s%nremint_taken_methods \"${DOC}\"", funcs).replace("\r\n", "\n")
+            String.format(
+                "%s%nremint_taken_methods \"${DOC}\"",
+                finder.group()
+            )
         ).withEnv("DOC", doc.toString())
             .withCheck(false)
-            .execUnsafe()
-            .stdout();
+            .execUnsafe();
     }
 
-    /**
-     * Writes the given text to a file in the temporary directory.
-     *
-     * @param temp Where to write
-     * @param content The text
-     * @return The path written
-     * @throws IOException If writing fails
-     */
     private static Path write(final Path temp, final String content)
         throws IOException {
         final Path doc = temp.resolve("Doc.phi");
         Files.write(doc, content.getBytes(StandardCharsets.UTF_8));
         return doc;
+    }
+
+    private static int occurrences(final String doc, final String value) {
+        return Pattern.compile(value, Pattern.LITERAL).split(doc, -1).length - 1;
     }
 }

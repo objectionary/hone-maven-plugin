@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The 455 sibling of the distill final-name fixtures (#1460, same follow-up
+# as the 103 one): the flatMap-to-mapMulti conversion mints its adapter name
+# with `random-string` over `flatadapt_455%d`, so under the pinned phino
+# 0.0.177 the first adapter of a pipeline is always `flatadapt_4555943`, and
+# a class that declares that name by hand died at class load with
+# `ClassFormatError: Duplicate method name "flatadapt_4555943" with
+# signature "(Ljava.lang.Integer;Ljava.util.function.Consumer;)V"`. The
+# re-mint pass renames the synthetic adapter and every handle that
+# references it — in both spellings the document carries along the way, the
+# `method ↦` target block the rule writes and the `Φ.jeo.handle` block the
+# assembled call site reads — while the hand-written method keeps its name.
+# The invokedynamic count is unchanged: the flatMap lambda and the reduce
+# combiner stay two sites before and after.
+java: |
+  package flatmapmint;
+  import java.util.stream.Stream;
+  public class X {
+    public static void main(String[] a) {
+      int n = Stream.of(1, 2, 3)
+        .flatMap(x -> Stream.of(x, x * 10))
+        .reduce(0, (p, q) -> p + q);
+      System.out.printf("The result is %d%n", n);
+    }
+    static void flatadapt_4555943(java.lang.Integer x,
+        java.util.function.Consumer consumer) {
+      consumer.accept(x);
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "Re-minted taken method name flatadapt_4555943 as flatadapt_4555944"
+  - "The result is 66"
+before:
+  invokedynamic: 2
+after:
+  invokedynamic: 2

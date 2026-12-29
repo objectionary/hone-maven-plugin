@@ -111,28 +111,40 @@ function now {
 }
 
 function remint_taken_methods {
-  # Re-mint `target-method` values that the class being optimized already
-  # declares as methods (see #1233). Rules 501 and 502 mint these names and
-  # rules 511/512 materialize them as methods later in the pipeline; phino
-  # seeds its generator identically on every run and avoids only the names it
-  # minted itself, never the ones already declared in the class, so a class
-  # owning a method named exactly like the mint received a duplicate method
-  # and died at class load with ClassFormatError. The rules cannot retry the
-  # name themselves: a rule matches one subgraph of the document and the
-  # functions a where clause may call are pure string operations with no
-  # access to the method table of the class. This pass runs where the whole
-  # document is visible, after the mints and before the materializers: every
-  # `target-method` binding whose value is already taken is rewritten to the
-  # same fresh candidate, drawn in the style the rules generate (only the
+  # Re-mint method names that the class being optimized already declares
+  # (see #1233, #1460). Phino seeds its generator identically on every run
+  # and avoids only the names it minted itself, never the ones already
+  # declared in the class, so a class owning a method named exactly like a
+  # mint received a duplicate method and died at class load with
+  # ClassFormatError. The rules cannot retry the name themselves: a rule
+  # matches one subgraph of the document and the functions a where clause
+  # may call are pure string operations with no access to the method table
+  # of the class. This pass runs where the whole document is visible, after
+  # the mints and before the materializers.
+  #
+  # Two kinds of mints pass through here. Rules 501 and 502 write theirs
+  # into `target-method` bindings and rules 511/512 materialize them as
+  # methods later in the pipeline: every such binding whose value is already
+  # taken is rewritten to the same fresh candidate, and the bindings of one
+  # firing are rewritten together, so rules 511/512 materialize the fresh
+  # name and rules 601/701 reference it in the invokedynamic call site
+  # without any further bookkeeping. The 1xx methodref rules and the 4xx
+  # flatMap adapters (#1460) write theirs straight into `name ↦` of the
+  # method the rule itself adds, plus the call sites that reference it: a
+  # taken name there moves the same way, with two guards. The rule-minted
+  # method is always synthetic (ACC_SYNTHETIC), which a hand-written method
+  # never is, so only the synthetic block is renamed and a hand-written
+  # method with the same name keeps its name; and the references follow only
+  # from call-site blocks (an invoke opcode or a handle), never from a plain
+  # constant, so a string that merely spells the mint is left alone.
+  #
+  # Every fresh candidate is drawn in the style the rules generate: only the
   # trailing four-digit suffix of the mint moves, retried until free against
   # the method names the document declares, the other mints of the run, and
-  # the replacements already chosen by the earlier retries of the same pass).
+  # the replacements already chosen by the earlier retries of the same pass.
   # When no candidate is free at all, the pass fails without replacing the
   # document: a class may declare every name of the suffix namespace, and
   # materializing a taken value would recreate the duplicate method anyway.
-  # The bindings of one firing share one value and are rewritten together, so
-  # rules 511/512 materialize the fresh name and rules 601/701 reference it
-  # in the invokedynamic call site without any further bookkeeping.
   local doc="${1}"
   local tmp="${doc}.remint.$$"
   local logf="${doc}.remint.log"
@@ -140,6 +152,50 @@ function remint_taken_methods {
   # Atomic, like every other write of this script: a failed pass must leave
   # the document it was given intact (see #837).
   if ! awk -v logfile="${logf}" '
+    # Whether the block the line hangs from is a call site: an invoke opcode
+    # or a handle. These are the only blocks that reference a method by
+    # name; a plain constant that merely spells the mint must stay as is.
+    # Handles come in two spellings: a block that binds φ to Φ.jeo.handle,
+    # and a target block whose children name the kind with a `handle ↦`
+    # binding before the class and the method (rules 455-458 write the
+    # latter, and a later rule re-spells it into the former).
+    function is_callsite(lines, i,    indent, opener, j, jlead, lead) {
+      match(lines[i], /^ */)
+      indent = RLENGTH
+      opener = 0
+      for (j = i - 1; j >= 1; j--) {
+        match(lines[j], /^ */)
+        lead = RLENGTH
+        if (lead < indent - 2) {
+          break
+        }
+        if (lead == indent - 2 && lines[j] ~ /↦ ⟦$/) {
+          opener = j
+          break
+        }
+      }
+      if (opener == 0) {
+        return 0
+      }
+      match(lines[opener], /^ */)
+      jlead = RLENGTH
+      for (j = opener + 1; j <= n; j++) {
+        match(lines[j], /^ */)
+        lead = RLENGTH
+        if (lead <= jlead) {
+          break
+        }
+        if (lead == jlead + 2) {
+          if (lines[j] ~ /^ *φ ↦ Φ\.jeo\.(opcode\.invoke|handle)/) {
+            return 1
+          }
+          if (lines[j] ~ /^ *handle ↦ [0-9]/) {
+            return 1
+          }
+        }
+      }
+      return 0
+    }
     { lines[NR] = $0 }
     END {
       n = NR
@@ -147,7 +203,15 @@ function remint_taken_methods {
       # enclosing block also binds φ to Φ.jeo.method. The class itself binds
       # φ to Φ.jeo.class, fields to Φ.jeo.field and inner-class records to
       # Φ.jeo.inner-class, and opcodes or bootstrap handles carry no `name`
-      # binding at all, so those never join the taken set.
+      # binding at all, so those never join the taken set. A name declared by
+      # a synthetic method goes into the retry set only: for the method-name
+      # mints of the 1xx/4xx rules (#1460) the collision that has to be
+      # repaired is the one against a name the user wrote, and every
+      # hand-written method is non-synthetic, so only those count as
+      # declarations (a synthetic family-shaped name that is not the own
+      # mint of this run — javac writes `lambda$hone$N` for a method named
+      # hone with thousands of lambdas — is outside the reach of these
+      # repros and is not treated as a collision source).
       for (i = 1; i <= n; i++) {
         line = lines[i]
         if (match(line, /^ +name ↦ "/)) {
@@ -169,6 +233,7 @@ function remint_taken_methods {
             continue
           }
           ismethod = 0
+          synthetic = 0
           for (j = opener + 1; j <= n; j++) {
             match(lines[j], /^ */)
             lead = RLENGTH
@@ -177,7 +242,13 @@ function remint_taken_methods {
             }
             if (lead == indent && lines[j] ~ /^ *φ ↦ Φ\.jeo\.method/) {
               ismethod = 1
-              break
+            } else if (lead == indent && lines[j] ~ /^ +access ↦ [0-9]+\./) {
+              if (match(lines[j], /[0-9]+\./)) {
+                v = substr(lines[j], RSTART, RLENGTH - 1) + 0
+                if (v % 8192 >= 4096) {
+                  synthetic = 1
+                }
+              }
             }
           }
           if (ismethod) {
@@ -185,6 +256,9 @@ function remint_taken_methods {
             rest = substr(line, q1 + 1)
             q2 = index(rest, "\"")
             taken[substr(rest, 1, q2 - 1)] = 1
+            if (!synthetic) {
+              declared[substr(rest, 1, q2 - 1)] = 1
+            }
           }
         }
       }
@@ -240,6 +314,106 @@ function remint_taken_methods {
         seen[chosen] = 1
         print "Re-minted taken target-method " name " as " chosen >> logfile
       }
+      # The method-name mints of the 1xx methodref rules and the 4xx flatMap
+      # adapters (#1460): a `name ↦` binding of a mint family whose value the
+      # class already declares. The binding must hang from a synthetic
+      # Φ.jeo.method block to count as a mint — the hand-written twin of the
+      # same name is not synthetic and stays untouched.
+      for (i = 1; i <= n; i++) {
+        line = lines[i]
+        if (line !~ /^ +name ↦ "(lambda\$hone\$|flatadapt_)[0-9]+"/) {
+          continue
+        }
+        q1 = index(line, "\"")
+        rest = substr(line, q1 + 1)
+        q2 = index(rest, "\"")
+        value = substr(rest, 1, q2 - 1)
+        if (!(value in declared) || value in freshmap) {
+          continue
+        }
+        match(line, /^ +/)
+        indent = RLENGTH
+        opener = 0
+        for (j = i - 1; j >= 1; j--) {
+          match(lines[j], /^ */)
+          lead = RLENGTH
+          if (lead < indent - 2) {
+            break
+          }
+          if (lead == indent - 2 && lines[j] ~ /↦ ⟦$/) {
+            opener = j
+            break
+          }
+        }
+        if (opener == 0) {
+          continue
+        }
+        ismethod = 0
+        synthetic = 0
+        for (j = opener + 1; j <= n; j++) {
+          match(lines[j], /^ */)
+          lead = RLENGTH
+          if (lead <= indent - 2) {
+            break
+          }
+          if (lead == indent && lines[j] ~ /^ *φ ↦ Φ\.jeo\.method/) {
+            ismethod = 1
+          } else if (lead == indent && lines[j] ~ /^ +access ↦ [0-9]+\./) {
+            if (match(lines[j], /[0-9]+\./)) {
+              v = substr(lines[j], RSTART, RLENGTH - 1) + 0
+              if (v % 8192 >= 4096) {
+                synthetic = 1
+              }
+            }
+          }
+        }
+        if (!ismethod || !synthetic) {
+          continue
+        }
+        if (value in mintline) {
+          # Two synthetic blocks declaring one taken name cannot be told
+          # apart from their references, so the pass refuses rather than
+          # guessing which one the call sites mean.
+          print "two synthetic methods declare the taken mint " value ", refusing to re-mint" >> logfile
+          exit 1
+        }
+        mintline[value] = i
+        mint_at[i] = 1
+        mints[mc++] = value
+      }
+      # Retry the taken method-name mints, starting with the suffix right
+      # after the one the rules drew, exactly like the target-method mints
+      # above:
+      for (x = 0; x < mc; x++) {
+        name = mints[x]
+        # These mints spell the rule number right before the drawn suffix
+        # ("lambda$hone$103" + "8152"), so the character before the last
+        # four digits is a digit — the target-method check above cannot be
+        # reused verbatim; the family prefix plus at least four digits is
+        # what they all look like.
+        if (!match(name, /^(lambda\$hone\$|flatadapt_)[0-9]*[0-9][0-9][0-9][0-9]$/)) {
+          print "method name " name " does not carry a mint suffix, left as is" >> logfile
+          continue
+        }
+        prefix = substr(name, 1, length(name) - 4)
+        digits = substr(name, length(name) - 3) + 0
+        chosen = ""
+        for (attempt = 0; attempt < 10000; attempt++) {
+          digits = (digits + 1) % 10000
+          candidate = sprintf("%s%04d", prefix, digits)
+          if (!(candidate in taken) && !(candidate in seen) && !(candidate in freshmap)) {
+            chosen = candidate
+            break
+          }
+        }
+        if (chosen == "") {
+          print "no free mint candidate for " name " in the four-digit suffix namespace of " prefix ", refusing to re-mint" >> logfile
+          exit 1
+        }
+        freshmap[name] = chosen
+        seen[chosen] = 1
+        print "Re-minted taken method name " name " as " chosen >> logfile
+      }
       for (i = 1; i <= n; i++) {
         line = lines[i]
         if (match(line, /^ +target-method ↦ "/)) {
@@ -248,6 +422,14 @@ function remint_taken_methods {
           q2 = index(rest, "\"")
           value = substr(rest, 1, q2 - 1)
           if (value in freshmap) {
+            lines[i] = substr(line, 1, q1) freshmap[value] substr(line, q1 + length(value) + 1)
+          }
+        } else if (match(line, /^ +[^ ]+ ↦ "/)) {
+          q1 = index(line, "\"")
+          rest = substr(line, q1 + 1)
+          q2 = index(rest, "\"")
+          value = substr(rest, 1, q2 - 1)
+          if (value in freshmap && ((i in mint_at) || is_callsite(lines, i))) {
             lines[i] = substr(line, 1, q1) freshmap[value] substr(line, q1 + length(value) + 1)
           }
         }
@@ -260,7 +442,7 @@ function remint_taken_methods {
       cat "${logf}" >&2
     fi
     rm -f "${logf}"
-    echo "Re-minting taken target-methods in ${doc} failed" >&2
+    echo "Re-minting taken method names in ${doc} failed" >&2
     return 1
   fi
   if [ -s "${logf}" ]; then

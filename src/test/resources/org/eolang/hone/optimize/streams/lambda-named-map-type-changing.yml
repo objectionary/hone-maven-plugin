@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The shape the review of #1222 caught (the P1 on #1440): a TYPE-CHANGING
+# object mapper behind a lambda stage. `Length implements Function<String,
+# Integer>` sits where an earlier attempt of this fix narrowed the mapper
+# from its PREDECESSOR — the lambda map `x -> x.toString()` declares
+# `String` in its `lambda$` signature, so the narrowing mints `checkcast
+# java/lang/String` behind the erased `Function.apply` — but what `apply`
+# hands back is an Integer, and the run died with "class java.lang.Integer
+# cannot be cast to class java.lang.String" at the fused body. What ENTERS
+# the mapper is not what it returns, and no pragma in the XMIR says
+# `Integer`, so the narrowing could never be made safe: the element type
+# the lambda fixes is the type of the whole chain BEHIND the lambda, not of
+# the stage after the mapper.
+#
+# The fix therefore leaves the cast at the `checkcast java/lang/Object`
+# no-op 317 emits when nothing names a type — what reaches `Positive.test`
+# is the Integer `Length.apply` returned, typed by nothing but that cast —
+# and points the FRAMES at the cast instead:
+# `503-distill-named-filter-frame` writes the keep-label stack item of the
+# fused named-filter from the CHECKCAST operand ahead of its guard, so
+# frame and code agree whatever the mapper returns. The lambda map in front
+# fuses into the same distill, so this shape and the type-preserving one
+# (lambda-named-map-named-filter.yml) exercise the same rule with different
+# cast operands — here the whole chain is Object end to end.
+#
+# The printed line is the real test: under the narrowing this main died
+# with the ClassCastException above before it could print; here it prints
+# the list javac produces untransformed.
+java: |
+  package named;
+  import java.util.List;
+  import java.util.function.Function;
+  import java.util.function.Predicate;
+  import java.util.stream.Stream;
+  public class TypeChangingMap {
+    static List<Integer> changed() {
+      return Stream.<Object>of("abc", "xy")
+        .map(x -> x.toString())
+        .map(new Length())
+        .filter(new Positive())
+        .toList();
+    }
+    public static void main(final String... args) {
+      System.out.printf("changed=%s%n", changed());
+    }
+    static final class Length implements Function<String, Integer> {
+      @Override
+      public Integer apply(final String x) {
+        return x.length();
+      }
+    }
+    static final class Positive implements Predicate<Integer> {
+      @Override
+      public boolean test(final Integer x) {
+        return x > 0;
+      }
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "changed=[3, 2]"
+before:
+  invokedynamic: 1
+  checkcast: 0
+  iinc: 0
+after:
+  invokedynamic: 1
+  checkcast: 3
+  iinc: 2

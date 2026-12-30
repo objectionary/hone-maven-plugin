@@ -3,35 +3,45 @@
 ---
 # yamllint disable rule:line-length
 # A lambda filter IN FRONT of an object mapper, and an object filter behind
-# it (#1222). The lambda stage is the only operator that writes the mapper's
-# output type down — its `lambda$` signature fixes the element type for the
-# whole chain behind it — and the distill the 502 family builds already
-# claims that type in its state parameter and in every frame it stamps. The
-# mapper's own `returned` stayed `Ljava/lang/Object;`: the sibling
-# `247-narrow-named-map-output` reads the type off the pragma that CONSUMES
-# the mapper, and the consumer here is `filter(new Q())`, whose argument
-# type javac never writes into the call site, so 215 pins its `accepted` to
-# Object. The cast 317 put behind `Function.apply` was therefore a cast to
-# Object, the frame at the filter's branch target said `Integer`, and the
-# class died at load with "Inconsistent stackmap frames at branch target 59
-# ... 'java/lang/Object' is not assignable to 'java/lang/Integer'" — the
-# twin without the leading lambda stage (named-objects.yml's `guarded`)
-# loads fine, because with no typed head every frame stays Object.
+# it (#1222). Nothing in the chain the 317 family folds names a type for the
+# mapper: the sibling `247-narrow-named-map-output` reads the element type
+# off the pragma that CONSUMES the mapper, and the consumer here is
+# `filter(new Q())`, whose argument type javac never writes into the call
+# site, so 215 pins its `accepted` to Object. The narrowing cast 317 puts
+# behind `Function.apply` is therefore the `checkcast java/lang/Object`
+# no-op, and the value that reaches `Q.test` is the Integer `W.apply`
+# returned — typed by nothing but that cast.
 #
-# `247-narrow-named-map-after-lambda` reads the element type off the pragma
-# that PRECEDES the mapper instead, and only when the consumer's `accepted`
-# is Object. The printed line is the real test: on master this main never
-# prints, because the class does not load.
+# Master's defect was the frame, not the cast (#1222): the lambda stage in
+# front is the one operator that writes the element type down, its
+# `lambda$` signature fixes `Integer` for the whole chain behind it, and the
+# keep-label frame the fallback `503-distill-state-frame` wrote promised
+# that `Integer` over the Object the cast delivers. The class died at load
+# with "Inconsistent stackmap frames at branch target 59 ...
+# 'java/lang/Object' is not assignable to 'java/lang/Integer'" — the twin
+# without the leading lambda stage (named-objects.yml's `guarded`) loads
+# fine, because with no typed head every frame stays Object. The fix reads
+# the label's stack item off the closing cast of the named-map instead:
+# `503-distill-named-filter-frame` names the cast operand, so frame and
+# code agree on Object whatever the mapper really returns (#1440). That is
+# also why the mapper's output stays Object rather than being narrowed
+# from the predecessor: an inference keyed on what ENTERS the mapper
+# breaks the type-changing one — `Length implements Function<String,
+# Integer>` behind a lambda stage died with "Integer cannot be cast to
+# String" — see lambda-named-map-type-changing.yml.
+#
+# The printed line is the real test: on master this main never prints,
+# because the class does not load.
 #
 # Two `invokedynamic` survive on purpose: the lambda filter's own dispatch
 # is folded into the distill guard, but `reduce`'s `Integer::sum` is a
 # terminal outside the fused run. The opcode counts are deliberately the
 # same as master's broken output produced — four `checkcast`, two
-# `invokedynamic`, two `iinc` — because the fix does not add or remove an
-# instruction: it changes ONE cast, the one 317 puts behind `Function.apply`,
-# from `checkcast java/lang/Object` to `checkcast java/lang/Integer`. That
-# is exactly why the counts cannot tell the two apart and the printed line
-# is the real test: master's class never loads, so the main never prints.
+# `invokedynamic`, two `iinc` — because the fix changes no instruction at
+# all: the cast stays `checkcast java/lang/Object` and only the STACKMAP
+# FRAME at the filter's branch target is corrected. That is exactly why
+# the counts cannot tell the two apart and the printed line is the real
+# test: master's class never loads, so the main never prints.
 java: |
   package named;
   import java.util.function.Function;

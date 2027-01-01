@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# Regression from the review of #1439: a distinct that `217` marks
+# `unordered ↦ Φ.true` on a chain the locality twins cannot prove local used to
+# fall through every rule. `248` renames only provably local chains, `250` is
+# closed on the three-binding form and passes the marked pragma over, and
+# `307-unordered-distinct-to-distill` folded only the renamed one — so the bare
+# `Φ.hone.distinct` reached jeo unchanged and `jeo:assemble` died with
+# "Unknown opcode name: distinct", taking the whole `optimize` goal with it.
+# Master builds both pipelines below; the branch did not, until
+# `307-unordered-distinct-to-distill` learned to take the bare form.
+#
+# Neither method lets `248` stamp anything: `handed` receives its stream as a
+# parameter, and `par` starts it with `List.parallelStream()`, which no source
+# arm recognizes. Both folds therefore go through the bare form, and both are
+# safe however the caller decides the parallelism: the synchronized seen-set
+# survives concurrent `add`s and an unordered `distinct` may keep any element
+# among equals. `unordered()` puts no order on what survives, so the mains sort
+# what the pipelines return before printing — the SET of values is what the
+# pipeline promises, not their order.
+#
+# `before`/`after` opcode counts are intentionally omitted, as in
+# `parallel-distinct.yml`: this pack guards that the pipelines build, run and
+# print the same values the unoptimized classes do, not a particular shape.
+java: |
+  package unlocal;
+  import java.util.List;
+  import java.util.stream.Stream;
+  public class X {
+    static final List<Integer> W = List.of(3, 1, 4, 1, 5);
+    static List<Integer> handed(Stream<Integer> in) {
+      return in.unordered().distinct().map(x -> x + 1).toList();
+    }
+    static List<Integer> par() {
+      return W.parallelStream().unordered().distinct().map(x -> x + 1).toList();
+    }
+    public static void main(String[] a) {
+      System.out.printf(
+        "The result is %s and %s\n",
+        handed(Stream.of(3, 1, 4, 1, 5, 9)).stream().sorted().toList(),
+        par().stream().sorted().toList()
+      );
+    }
+  }
+log:
+  - "Modified 1/1 X.phi"
+  - "Finished rewriting 1 file"
+  - "BUILD SUCCESS"
+  - "The result is [2, 4, 5, 6, 10] and [2, 4, 5, 6]"

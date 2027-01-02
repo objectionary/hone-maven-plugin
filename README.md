@@ -816,14 +816,14 @@ Size of .class: 22Kb (22Kb bytes)
 Size of .xmir after disassemble: 2Mb (2Mb bytes, 53089 lines)
 Size of .phi: 572Kb (572Kb bytes, 15045 lines)
 Size of .xmir after unphi: 2Mb (2Mb bytes, 53089 lines)
-Optimization time: 6s (6383 ms)
+Optimization time: 5s (4891 ms)
 
-jeo-maven-plugin:disassemble  3.581  69.09%
-phino:rewrite                 1.602  30.91%
+jeo-maven-plugin:disassemble  2.828  66.45%
+phino:rewrite                 1.428  33.55%
 ```
 
 The results were calculated in [this GHA job][benchmark-gha]
-on 2026-12-27 at 10:59,
+on 2027-01-02 at 06:27,
 on Linux with 4 CPUs.
 <!-- benchmark_end -->
 
@@ -885,7 +885,7 @@ The versions of [EO] and
 that we use, are defined in the `pom.xml` file.
 
 [EO]: https://github.com/objectionary/eo
-[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/52096295788
+[benchmark-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/53258310634
 [coverage-gha]: https://github.com/objectionary/hone-maven-plugin/actions/runs/44324851701
 [bytecode]: https://en.wikipedia.org/wiki/Java_bytecode
 [guidelines]: https://www.yegor256.com/2014/04/15/github-guidelines.html

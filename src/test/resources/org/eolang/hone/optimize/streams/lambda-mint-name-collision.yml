@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
+# SPDX-License-Identifier: MIT
+---
+# yamllint disable rule:line-length
+# The 103 sibling of the distill final-name fixtures (the follow-up the
+# #1445 description called for, filed as #1460): the methodref-to-lambda
+# rules mint `lambda$hone$10x%d`, with the same seeded generator and the
+# same blindness to the method table of the class, and the name lands
+# directly in `name ↦` of the wrapper the rule adds. Under the pinned phino
+# 0.0.177 the first 103 draw of a pipeline is always `lambda$hone$1038152`,
+# so reserving it by hand reproduces the collision deterministically:
+# before the re-mint pass of `rewrite.sh` learned these families this died
+# at class load with `ClassFormatError: Duplicate method name
+# "lambda$hone$1038152" with signature "(Ljava.lang.Double;)I"`. The pass
+# now renames the synthetic wrapper and the call site that references it,
+# moving only the trailing four digits, while the hand-written method keeps
+# its name. The opcode counts are the ones the pipeline produces for this
+# chain without the collision: the filter lambda and the `Double::intValue`
+# reference (2 invokedynamic) still collapse into one mapMultiToInt (1).
+java: |
+  package lambdamint;
+  import java.util.stream.DoubleStream;
+  public class X {
+    public static void main(String[] a) {
+      long kept = DoubleStream.of(1.5, 2.25, 1.5, 8.125, 0.5)
+        .filter(d -> d > 1.0)
+        .boxed()
+        .mapToInt(Double::intValue)
+        .count();
+      System.out.printf("The result is %d%n", kept);
+    }
+    static int lambda$hone$1038152(java.lang.Double d) {
+      return 7;
+    }
+  }
+log:
+  - "BUILD SUCCESS"
+  - "Re-minted taken method name lambda$hone$1038152 as lambda$hone$1038153"
+  - "The result is 4"
+before:
+  invokedynamic: 2
+after:
+  invokedynamic: 1

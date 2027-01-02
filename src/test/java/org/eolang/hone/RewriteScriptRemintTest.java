@@ -304,6 +304,317 @@ final class RewriteScriptRemintTest {
         );
     }
 
+    @Test
+    void remintsATakenLambdaFamilyMintWithItsCallSites(@Mktmp final Path temp)
+        throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            String.join(
+                String.format("%n"),
+                "⟦",
+                "  j$Foo ↦ ⟦",
+                "    φ ↦ Φ.jeo.class,",
+                "    name ↦ \"Foo\",",
+                "    jm$lambda$hone$1038152 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 8.0,",
+                "      name ↦ \"lambda$hone$1038152\",",
+                "      descriptor ↦ \"(Ljava/lang/Double;)I\",",
+                "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
+                "    ⟧,",
+                "    a1 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 4106.0,",
+                "      descriptor ↦ \"(Ljava/lang/Double;)I\",",
+                "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧,",
+                "      name ↦ \"lambda$hone$1038152\"",
+                "    ⟧,",
+                "    jm$run ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 9.0,",
+                "      name ↦ \"run\",",
+                "      descriptor ↦ \"([Ljava/lang/String;)V\",",
+                "      body ↦ ⟦",
+                "        φ ↦ Φ.jeo.seq.of,",
+                "        call ↦ ⟦",
+                "          φ ↦ Φ.jeo.opcode.invokestatic,",
+                "          i2 ↦ \"Foo\",",
+                "          i3 ↦ \"lambda$hone$1038152\",",
+                "          i4 ↦ \"(Ljava/lang/Double;)I\"",
+                "        ⟧,",
+                "        const ↦ ⟦",
+                "          φ ↦ Φ.jeo.opcode.ldc,",
+                "          i1 ↦ \"lambda$hone$1038152\"",
+                "        ⟧",
+                "      ⟧",
+                "    ⟧",
+                "  ⟧,",
+                "  λ ⤍ Package",
+                "⟧",
+                ""
+            )
+        );
+        final String before = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "the taken method-name mint must be retried like the target-method ones",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.containsString(
+                "Re-minted taken method name lambda$hone$1038152 as lambda$hone$1038153"
+            )
+        );
+        final String after = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "the rule-minted synthetic method must carry the fresh name",
+            after.contains("name ↦ \"lambda$hone$1038153\""),
+            Matchers.is(true)
+        );
+        MatcherAssert.assertThat(
+            "the call site must follow the renamed method",
+            after.contains("i3 ↦ \"lambda$hone$1038153\""),
+            Matchers.is(true)
+        );
+        MatcherAssert.assertThat(
+            "the hand-written method is never synthetic, so it must keep its name",
+            after.contains("name ↦ \"lambda$hone$1038152\""),
+            Matchers.is(true)
+        );
+        MatcherAssert.assertThat(
+            "its entry key carries the same name and must stay untouched",
+            after.contains("jm$lambda$hone$1038152 ↦ ⟦"),
+            Matchers.is(true)
+        );
+        MatcherAssert.assertThat(
+            "a plain constant that merely spells the mint is not a call site and must stay as is",
+            after.contains("i1 ↦ \"lambda$hone$1038152\""),
+            Matchers.is(true)
+        );
+        MatcherAssert.assertThat(
+            "the fresh name must appear exactly twice: the method and its call site",
+            RewriteScriptRemintTest.occurrences(
+                after,
+                "lambda$hone$1038153"
+            ),
+            Matchers.is(2)
+        );
+        MatcherAssert.assertThat(
+            "the old name must survive only on the hand-written method and its entry key",
+            RewriteScriptRemintTest.occurrences(
+                before,
+                "lambda$hone$1038152"
+            ),
+            Matchers.is(5)
+        );
+    }
+
+    @Test
+    void remintsATakenFlatadaptAdapterAndItsHandleReference(@Mktmp final Path temp)
+        throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            String.join(
+                String.format("%n"),
+                "⟦",
+                "  j$Foo ↦ ⟦",
+                "    φ ↦ Φ.jeo.class,",
+                "    name ↦ \"Foo\",",
+                "    jm$flatadapt_4555943 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 8.0,",
+                "      name ↦ \"flatadapt_4555943\",",
+                "      descriptor ↦ \"(Ljava/lang/Integer;Ljava/util/function/Consumer;)V\",",
+                "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
+                "    ⟧,",
+                "    a1 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 4106.0,",
+                "      descriptor ↦ \"(Ljava/lang/Integer;Ljava/util/function/Consumer;)V\",",
+                "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧,",
+                "      name ↦ \"flatadapt_4555943\"",
+                "    ⟧,",
+                "    jm$run ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 9.0,",
+                "      name ↦ \"run\",",
+                "      descriptor ↦ \"([Ljava/lang/String;)V\",",
+                "      body ↦ ⟦",
+                "        φ ↦ Φ.jeo.seq.of,",
+                "        target ↦ ⟦",
+                "          φ ↦ Φ.hone.mapMulti,",
+                "          indy ↦ ⟦",
+                "            φ ↦ Φ.jeo.opcode.invokedynamic,",
+                "            i6 ↦ ⟦",
+                "              φ ↦ Φ.jeo.handle,",
+                "              i1 ↦ 6.0,",
+                "              i2 ↦ \"Foo\",",
+                "              i3 ↦ \"flatadapt_4555943\",",
+                "              i4 ↦ \"(Ljava/lang/Integer;Ljava/util/function/Consumer;)V\"",
+                "            ⟧",
+                "          ⟧,",
+                "          target ↦ ⟦",
+                "            handle ↦ 6.0,",
+                "            class ↦ \"Foo\",",
+                "            method ↦ \"flatadapt_4555943\",",
+                "            signature ↦ \"(Ljava/lang/Integer;Ljava/util/function/Consumer;)V\"",
+                "          ⟧",
+                "        ⟧",
+                "      ⟧",
+                "    ⟧",
+                "  ⟧,",
+                "  λ ⤍ Package",
+                "⟧",
+                ""
+            )
+        );
+        MatcherAssert.assertThat(
+            "the taken adapter name must be retried like the other mints",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.containsString(
+                "Re-minted taken method name flatadapt_4555943 as flatadapt_4555944"
+            )
+        );
+        final String after = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "both handle spellings the pipeline produces must follow the rename",
+            RewriteScriptRemintTest.occurrences(
+                after,
+                "flatadapt_4555944"
+            ),
+            Matchers.is(3)
+        );
+        MatcherAssert.assertThat(
+            "the hand-written adapter must keep its name",
+            after.contains("name ↦ \"flatadapt_4555943\""),
+            Matchers.is(true)
+        );
+    }
+
+    @Test
+    void leavesAHandWrittenFamilyNameUntouchedWhenNoMintCarriesIt(
+        @Mktmp final Path temp
+    ) throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            String.join(
+                String.format("%n"),
+                "⟦",
+                "  j$Foo ↦ ⟦",
+                "    φ ↦ Φ.jeo.class,",
+                "    name ↦ \"Foo\",",
+                "    jm$lambda$hone$1038152 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 8.0,",
+                "      name ↦ \"lambda$hone$1038152\",",
+                "      descriptor ↦ \"(Ljava/lang/Double;)I\",",
+                "      body ↦ ⟦ φ ↦ Φ.jeo.seq.of0 ⟧",
+                "    ⟧",
+                "  ⟧,",
+                "  λ ⤍ Package",
+                "⟧",
+                ""
+            )
+        );
+        final String before = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "a hand-written method that no rule minted against must not be touched",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.emptyString()
+        );
+        MatcherAssert.assertThat(
+            "the document must stay byte-identical",
+            Files.readString(doc, StandardCharsets.UTF_8),
+            Matchers.is(before)
+        );
+    }
+
+    @Test
+    void leavesAnUntakenFamilyMintByteIdentical(@Mktmp final Path temp)
+        throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            String.join(
+                String.format("%n"),
+                "⟦",
+                "  j$Foo ↦ ⟦",
+                "    φ ↦ Φ.jeo.class,",
+                "    name ↦ \"Foo\",",
+                "    a1 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 4106.0,",
+                "      name ↦ \"lambda$hone$1038152\"",
+                "    ⟧",
+                "  ⟧,",
+                "  λ ⤍ Package",
+                "⟧",
+                ""
+            )
+        );
+        final String before = Files.readString(doc, StandardCharsets.UTF_8);
+        MatcherAssert.assertThat(
+            "the own name of a mint is declared by the mint itself and not by the user, so nothing collides and nothing is logged",
+            RewriteScriptRemintTest.remint(doc),
+            Matchers.emptyString()
+        );
+        MatcherAssert.assertThat(
+            "the document must stay byte-identical",
+            Files.readString(doc, StandardCharsets.UTF_8),
+            Matchers.is(before)
+        );
+    }
+
+    @Test
+    void refusesWhenTwoSyntheticBlocksCarryTheSameTakenMint(
+        @Mktmp final Path temp
+    ) throws IOException {
+        final Path doc = RewriteScriptRemintTest.write(
+            temp,
+            String.join(
+                String.format("%n"),
+                "⟦",
+                "  j$Foo ↦ ⟦",
+                "    φ ↦ Φ.jeo.class,",
+                "    name ↦ \"Foo\",",
+                "    jm$lambda$hone$1038152 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 8.0,",
+                "      name ↦ \"lambda$hone$1038152\"",
+                "    ⟧,",
+                "    a1 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 4106.0,",
+                "      name ↦ \"lambda$hone$1038152\"",
+                "    ⟧,",
+                "    a2 ↦ ⟦",
+                "      φ ↦ Φ.jeo.method,",
+                "      access ↦ 4106.0,",
+                "      name ↦ \"lambda$hone$1038152\"",
+                "    ⟧",
+                "  ⟧,",
+                "  λ ⤍ Package",
+                "⟧",
+                ""
+            )
+        );
+        final String before = Files.readString(doc, StandardCharsets.UTF_8);
+        final Result result = RewriteScriptRemintTest.remintResult(doc);
+        MatcherAssert.assertThat(
+            "two synthetic blocks with one taken name cannot be told apart from their references, so the pass must fail rather than guess",
+            result.code(),
+            Matchers.not(Matchers.equalTo(0))
+        );
+        MatcherAssert.assertThat(
+            "the failure must name the value it refused",
+            result.stdout() + result.stderr(),
+            Matchers.containsString(
+                "two synthetic methods declare the taken mint lambda$hone$1038152, refusing to re-mint"
+            )
+        );
+        MatcherAssert.assertThat(
+            "a failed pass must leave the document it was given intact",
+            Files.readString(doc, StandardCharsets.UTF_8),
+            Matchers.is(before)
+        );
+    }
+
     private static String fixture(final String mint, final String... names) {
         final StringBuilder methods = new StringBuilder();
         for (final String name : names) {

@@ -263,6 +263,26 @@ Both shapes mint the same pragma,
   the call site javac emits says only `java.lang.Object` —
   `247-` reads the element type off the pragma that consumes it
   and `317-` narrows the item there with a single `CHECKCAST`.
+When the consumer is itself an object operation
+  (a `filter(new Q())` whose argument type
+  javac never writes into the call site),
+  that pragma says Object too and the sibling rule cannot narrow,
+  and the cast stays the `java/lang/Object` no-op
+  even when a LAMBDA stage in front of the mapper
+  does fix the element type of the chain behind it (#1222).
+Narrowing the mapper from what ENTERS it —
+  the predecessor's `returned` —
+  breaks the type-changing mapper instead:
+  `Length implements Function<String, Integer>`
+  behind a lambda stage died with
+  "Integer cannot be cast to String" at that cast (#1440).
+So the cast is left as 317 emits it
+  and the frames follow the code:
+  `503-distill-named-filter-frame`
+  writes the keep-label frame of a fused named-filter
+  from the CHECKCAST operand of the named-map ahead of its guard,
+  naming exactly the value the label sees,
+  whatever the mapper returns.
 
 One operation gets no pragma of its own:
   `IntStream.mapToObj(...)` crosses from a primitive stream

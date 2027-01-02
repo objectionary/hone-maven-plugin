@@ -16,7 +16,7 @@ input: |
   ⟦
     body ↦ ⟦
       op1 ↦ ⟦
-        φ ↦ Φ.hone.distinct,
+        φ ↦ Φ.hone.local-distinct,
         class ↦ "dist/X",
         stream-class ↦ "java/util/stream/Stream"
       ⟧,
@@ -40,4 +40,4 @@ input: |
     ⟧
   ⟧
 expected:
-  - ⟦ 𝐵-head, 𝜏-distinct ↦ ⟦ φ ↦ Φ.hone.distinct, 𝐵-distinct ⟧, 𝜏-dup ↦ ⟦ φ ↦ Φ.hone.dup, opcode ↦ "dup", class ↦ "dist/X" ⟧, 𝜏-filter ↦ ⟦ φ ↦ Φ.hone.o-filter, 𝐵-filter ⟧, 𝐵-tail ⟧
+  - ⟦ 𝐵-head, 𝜏-distinct ↦ ⟦ φ ↦ Φ.hone.local-distinct, 𝐵-distinct ⟧, 𝜏-dup ↦ ⟦ φ ↦ Φ.hone.dup, opcode ↦ "dup", class ↦ "dist/X" ⟧, 𝜏-filter ↦ ⟦ φ ↦ Φ.hone.o-filter, 𝐵-filter ⟧, 𝐵-tail ⟧

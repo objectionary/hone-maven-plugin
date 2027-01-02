@@ -22,7 +22,7 @@ input: |
   ⟦
     body ↦ ⟦
       op ↦ ⟦
-        φ ↦ Φ.hone.cp-dropWhile,
+        φ ↦ Φ.hone.local-cp-dropWhile,
         state-acc ↦ ⟦
           s1 ↦ ⟦ φ ↦ Φ.jeo.opcode.dup ⟧,
           s2 ↦ ⟦ φ ↦ Φ.jeo.opcode.iload, i1 ↦ 7 ⟧,

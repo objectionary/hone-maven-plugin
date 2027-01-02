@@ -4,7 +4,8 @@
 # yamllint disable rule:line-length
 # Sibling of `307-distinct-to-distill`, for the one distinct pragma that can
 # still reach a PARALLEL pipeline: the one `217-unordered-permits-distinct` has
-# stamped `unordered ↦ Φ.true`. It sorts after `307-distinct-to-distill` and
+# stamped `unordered ↦ Φ.true`, then renamed `local-distinct` by the locality
+# twins when the chain is also local (#971). It sorts after `307-distinct-to-distill` and
 # both are closed on their own form, so exactly one of them fires and the order
 # between them does not matter; the number stays 307 because the two folds are
 # one scheduling step (CLAUDE.md, "reuse the lower one and let the name carry
@@ -41,10 +42,24 @@
 # at [list] with a peak of 4, well inside the 6 that 502 adds to the declared
 # max-stack. The opcode names are random so two distinct() calls in one method
 # do not collide when their blocks land in the same body.
+#
+# The pragma this rule folds does not always carry the `local-` prefix. The
+# guard `1438` restored only renames a stateful pragma whose chain starts at a
+# source it can prove sequential and ends at a terminal in the same body; a
+# chain that starts at a parameter or at `List.parallelStream()` earns no
+# rename, and `250` passes its marked pragma over as well, being closed on the
+# three-binding form. Such a pragma used to reach jeo unchanged and die there
+# with "Unknown opcode name: distinct". This rule folds it anyway, because the
+# synchronized set needs no locality proof: it already survives concurrent
+# `add`s, and an unordered `distinct` may keep any element among equals, so it
+# does not matter which ForkJoin worker's add wins. `𝜏-one` below therefore
+# admits both the `local-distinct` that `248` mints and the bare `distinct`
+# that `216` does; bare `skip` and `dropWhile` stay out, since nothing marks
+# them unordered and their `250` reverts catch every one of them.
 name: unordered-distinct-to-distill
 pattern: |
   ⟦
-    φ ↦ Φ.hone.distinct,
+    φ ↦ Φ.hone.𝜏-one,
     class ↦ 𝑒-class,
     stream-class ↦ 𝑒-stream-class,
     unordered ↦ Φ.true
@@ -107,6 +122,10 @@ result: |
       i9 ↦ ⟦ φ ↦ Φ.hone.frame-item ⟧
     ⟧
   ⟧
+when:
+  or:
+    - eq: [𝜏-one, 'local-distinct']
+    - eq: [𝜏-one, 'distinct']
 where:
   - meta: 𝑒-label
     function: random-string

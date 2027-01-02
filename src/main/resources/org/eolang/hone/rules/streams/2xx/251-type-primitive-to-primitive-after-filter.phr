@@ -22,6 +22,13 @@
 # `dropWhile` as a filter too: what such an operation returns is what the
 # operation before it returned.
 #
+# The `dropWhile` entry in the first `or` below is the `local-dropWhile` the
+# locality twins stamp (`248`/`249`, #971): they run before this rule, and
+# `250-unlocal-reverts-dropwhile` has already reverted every bare one, so a
+# bare `dropWhile` can no longer exist here. Missing this rename stranded a
+# stray unbox in the fused body of a primitive dropWhile (RandomPipeline seed
+# 67, verifier: "Class not found: 'double'").
+#
 name: type-primitive-to-primitive-after-filter
 pattern: |
   ⟦
@@ -94,7 +101,7 @@ when:
     - or:
         - eq: [𝜏-one, 'o-filter']
         - eq: [𝜏-one, 'p-filter']
-        - eq: [𝜏-one, 'dropWhile']
+        - eq: [𝜏-one, 'local-dropWhile']
     - or:
         - eq: [𝜏-two, 'map']
         - eq: [𝜏-two, 'o-filter']
